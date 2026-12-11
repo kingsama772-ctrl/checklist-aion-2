@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.11.2">
+<meta name="aion2-version" content="2026.12.11.4">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -537,6 +537,8 @@
   .qbox { max-width: 440px; }
   .qbox .qt { color: var(--amber); }
   #majbar { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; z-index: 130; width: min(440px, calc(100% - 24px)); padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--emerald) 55%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--emerald) 14%, var(--card-2)), var(--card)); box-shadow: 0 18px 50px -16px #000; font: 700 .9rem var(--sans); color: var(--text); text-align: center; }
+  #majbar.majok { width: auto; padding: 8px 16px; border-radius: 999px; font: 800 .85rem var(--sans); transition: opacity .5s, translate .5s; }
+  #majbar.majok.bye { opacity: 0; translate: -50% 12px; }
   #majbar small { display: block; margin-top: 2px; font: 600 .76rem var(--sans); color: var(--muted); }
   #majbar .qgrid { margin-top: 8px; }
   .qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -4395,6 +4397,13 @@
   // ou une nouvelle version de l'application à télécharger (« moteur »). Rien ne se passe sans clic.
   window.aion2Maj = (type, v) => {
     const old = document.getElementById("majbar"); if (old) old.remove();
+    if (type === "fait") {   // mise à jour appliquée toute seule : petit message qui disparaît
+      const t = document.createElement("div"); t.id = "majbar"; t.className = "majok"; t.setAttribute("role", "status");
+      t.textContent = "✅ Checklist Aion 2 mise à jour";
+      document.body.appendChild(t);
+      setTimeout(() => { t.classList.add("bye"); setTimeout(() => t.remove(), 600); }, 4000);
+      return "ok";
+    }
     const b = document.createElement("div"); b.id = "majbar"; b.setAttribute("role", "status");
     b.innerHTML = type === "page"
       ? '🔄 Mise à jour prête<small>Elle s\'appliquera toute seule au prochain démarrage, ou tout de suite :</small><div class="qgrid"><button type="button" class="btn q-bub" data-m="go">✔ Appliquer</button><button type="button" class="btn" data-m="no">Plus tard</button></div>'
