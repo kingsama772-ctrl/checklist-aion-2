@@ -1,0 +1,7 @@
+# Ne jamais publier de clé secrète
+*.pem
+*.key
+CLE*
+*SECRETE*
+*secret*
+*.txt
