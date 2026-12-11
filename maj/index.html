@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.11.7">
+<meta name="aion2-version" content="2026.12.12.1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -421,7 +421,10 @@
   .tbox p { margin: 0 0 16px; line-height: 1.45; }
   .tbox .row2 { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .tbox .btn { padding: 12px 16px; font-size: .95rem; }
-  .disc { order: 99; margin: 18px 0 0; text-align: center; font: 500 .72rem/1.4 var(--sans); color: var(--muted); opacity: .8; }
+  /* mention légale : en pied de fenêtre, centrée et discrète, dans tous les thèmes (sans passer sur les compteurs en bas à gauche) */
+  .disc { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(760px, calc(100% - 420px)); margin: 0; text-align: center; font: 500 .7rem/1.35 var(--sans); color: var(--muted); opacity: .75; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
+  @media (max-width: 760px) { .disc { max-width: calc(100% - 24px); bottom: 54px; } }
+  .home { padding-bottom: 46px; }
   #home { display: flex; flex-direction: column; }
   #home[hidden] { display: none !important; }
   .fw-layer { position: fixed; inset: 0; pointer-events: none; z-index: 200; overflow: hidden; }
@@ -780,10 +783,21 @@
   .md-sky { background: radial-gradient(28% 16% at 72% 66%, rgba(255,214,140,.55), rgba(255,170,90,.18) 45%, transparent 75%), radial-gradient(80% 6% at 30% 38%, rgba(255,190,150,.16), transparent 70%), radial-gradient(60% 5% at 80% 30%, rgba(255,200,170,.12), transparent 70%), radial-gradient(45% 4% at 55% 47%, rgba(255,170,120,.14), transparent 70%), linear-gradient(180deg, #141029 0%, #2a1d3c 22%, #4a2a3c 42%, #8a4a3a 58%, #c97a3e 68%, #e3a256 73%, #5a3a24 80%, #2a1a10 100%); }
   .deco-layer .nt-bg { position: absolute; inset: 0; }
   .deco-layer .nt-bg svg { width: 100%; height: 100%; display: block; }
-  .deco-layer .nt-bg svg.nt-watersvg { position: absolute; inset: 0; pointer-events: none; filter: brightness(.86); }
+  .deco-layer .nt-bg svg.nt-watersvg { position: absolute; inset: 0; pointer-events: none; }
+  .deco-layer .nt-halo { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 50%; will-change: transform, opacity; visibility: hidden;
+    background: radial-gradient(circle, rgba(255,236,170,.95) 0, rgba(255,205,120,.55) 6%, rgba(255,180,90,.28) 18%, rgba(255,160,70,.12) 34%, rgba(255,150,60,.04) 52%, rgba(255,150,60,0) 70%); }
+  .deco-layer .nt-halo-ref { border-radius: 50%; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,205,120,.45) 0, rgba(255,180,90,.18) 35%, rgba(255,160,70,0) 70%); }
   .deco-layer .nt-bg svg.nt-boatsvg { position: absolute; left: 0; top: 0; width: auto; height: auto; overflow: visible; pointer-events: none; will-change: transform; filter: brightness(.86); }
   .deco-layer .nt-front, .deco-layer .nt-shore { transform-box: view-box; }
-  .deco-layer .nt-left { transform-origin: 160px 920px; } .deco-layer .nt-right { transform-origin: 1440px 930px; } .deco-layer .nt-shore { transform-origin: 800px 604px; }
+  .deco-layer .nt-bg svg.nt-fg { position: absolute; inset: 0; pointer-events: none; }   /* rochers du premier plan (fixes) */
+  .deco-layer .nt-bg svg.nt-treesvg { position: absolute; pointer-events: none; overflow: visible; will-change: transform; }
+  .deco-layer .nt-bg svg.nt-skysvg { position: absolute; inset: 0; } .deco-layer .nt-bg svg.nt-main { position: relative; }
+  .deco-layer .nt-ov { position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity; }
+  .deco-layer .nt-bg svg.nt-cy { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; will-change: opacity; }
+  .deco-layer .nt-bg svg.nt-cy-body { width: auto; height: auto; will-change: transform, opacity; overflow: visible; }
+  .deco-layer .nt-ov-night { background: linear-gradient(#02040c, #050a1a 60%, #040814); }
+  .deco-layer .nt-ov-day { background: linear-gradient(#e6f1ff, #f2f8ff 55%, #dbe9f6); }
+  .deco-layer .nt-ov-warm { background: linear-gradient(rgba(255,150,80,0), rgba(255,140,60,.9) 70%, #ff8040); }
   @keyframes nt-sway { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
   @keyframes nt-vine { from { transform: skewX(-1.2deg); } to { transform: skewX(1.2deg); } }
   .deco-layer .nt-leaf { position: absolute; left: 0; top: 0; transform: translate(-200px, -200px); filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
@@ -3160,18 +3174,25 @@
         '<path d="M-2,-17 l-1.6,-3.2 M-2,-17 l1.6,-3.2" stroke="#9aa3ad" stroke-width=".8" stroke-linecap="round"/>' +
         // aviron visible et son reflet de pale
         '<path class="nb-oar" fill="none" stroke="#9a6a3c" stroke-width="2" stroke-linecap="round"/><path class="nb-blade" fill="#a8763f" stroke="#6b4423" stroke-width=".4"/>' +
-        '<g class="nb-bob" opacity="0"><circle r="2" fill="#e8402a"/><path d="M-2,0 A2,2 0 0 0 2,0 Z" fill="#f4f1e8"/><path d="M0,-2 V-4.4" stroke="#222" stroke-width=".5"/></g>' +
+        '<g class="nb-bob" opacity="0"><g transform="scale(1.6)"><circle r="2" fill="#ff3b1f" stroke="#5a0d05" stroke-width=".3"/><path d="M-2,0 A2,2 0 0 0 2,0 Z" fill="#fbf8ef"/><circle cx="-.7" cy="-.9" r=".5" fill="#fff" opacity=".7"/><path d="M0,-2 V-4.4" stroke="#222" stroke-width=".5"/></g></g>' +
       '</g>' +
       '<path class="nb-water" fill="url(#nb-wv)" mask="url(#nb-wm)"/><path class="nb-foam" fill="none" stroke="rgba(236,230,214,.5)" stroke-width=".55" stroke-linecap="round"/>' +
       '<path class="nb-bow" fill="none" stroke="rgba(240,236,224,.6)" stroke-width=".7" stroke-linecap="round"/>' +
-      '</g>';
+      '</g>' +
+      '<g class="nb-alert" opacity="0"><g class="nb-alert-in"><circle r="7.5" fill="#fde047" stroke="#7c2d12" stroke-width="1.2"/><path d="M-1.3,-4.6 H1.3 L.8,1.2 H-.8 Z" fill="#7c2d12"/><circle cy="3.6" r="1.25" fill="#7c2d12"/></g></g>' +
+      '<rect class="nb-hit deco-click" x="-82" y="-78" width="164" height="90" rx="14" fill="transparent" style="pointer-events: all"/>';
 
     bgEl.insertBefore(box, null);
+    const halo = document.createElement("div"); halo.className = "nt-halo"; bgEl.appendChild(halo);
+    const haloR = document.createElement("div"); haloR.className = "nt-halo nt-halo-ref"; bgEl.appendChild(haloR);   // son reflet qui tremble sur l'eau   // lumière de la lanterne, de plus en plus forte avec la nuit
     const $ = c => box.querySelector(c);
     let rv = ""; for (let k = 0; k < 13; k++) { const u = -56 + k * 9.6; rv += '<circle cx="' + u.toFixed(1) + '" cy="' + (-10.2 + Math.abs(u) * .02 - (u > 0 ? u * .025 : 0)).toFixed(2) + '" r=".35"/>'; } $(".nb-rivets").innerHTML = rv;
     const water = $(".nb-water"), foam = $(".nb-foam"), bowW = $(".nb-bow");
     const dirG = $(".nb-dir"), oar = $(".nb-oar"), oarB = $(".nb-oarb"), blade = $(".nb-blade"), arm = $(".nb-arm"), arm2 = $(".nb-arm2"), hand = $(".nb-handg"), cuff = $(".nb-cuff"), guides = $(".nb-guides"), wake = $(".nb-wake"), glow = $(".nb-glow"), body = $(".nb-body");
-    const rod = $(".nb-rod"), cork = $(".nb-cork"), reel = $(".nb-reel"), line = $(".nb-line"), bob = $(".nb-bob"), fish = $(".nb-fish"), tails = $(".nb-tails");
+    const rod = $(".nb-rod"), cork = $(".nb-cork"), reel = $(".nb-reel"), line = $(".nb-line"), bob = $(".nb-bob"), fish = $(".nb-fish"), tails = $(".nb-tails"), alertG = $(".nb-alert"), alertIn = $(".nb-alert-in"), hit = $(".nb-hit");
+    // c'est le joueur qui ferre : un clic sur la barque pendant que le bouchon bouge attrape le poisson
+    let hooked = false, willBite = true, stowFrom = 338;
+    hit.addEventListener("click", ev => { ev.stopPropagation(); if (st === "bite") hooked = true; });
     let sp = SPECIES[0], caught = [];
     const pickFish = () => { let r = Math.random() * SPECIES.reduce((a, q) => a + q.w, 0); for (const q of SPECIES) { r -= q.w; if (r <= 0) return q; } return SPECIES[0]; };
     const setFish = q => { sp = q; fish.innerHTML = '<g transform="scale(' + q.s + ')">' + q.svg + '</g>'; };
@@ -3279,6 +3300,115 @@
       a.onfinish = () => { g.remove(); ring(gx + d * L, gy, 11 * k, k); drops(gx + d * L, gy, k); crown(gx + d * L, gy, k); };
     };
     setTimeout(jump, 1500 + Math.random() * 3000);
+    // ---- oiseaux et canards, de temps en temps (sur le calque d'eau, jamais dans le grand paysage) ----
+    const sky = document.createElementNS(NS, "g"); wsv.appendChild(sky);
+    rip.insertAdjacentHTML("beforebegin", '<defs>' +
+      '<linearGradient id="nt-duckb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b4a8"/><stop offset="1" stop-color="#7d7a72"/></linearGradient>' +
+      '<linearGradient id="nt-duckf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a27a4e"/><stop offset="1" stop-color="#6b4b2c"/></linearGradient>' +
+      '<linearGradient id="nt-duckl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d36b"/><stop offset="1" stop-color="#b98a2e"/></linearGradient></defs>');
+    // canard vu de profil, tête à DROITE ; mâle colvert, femelle brune, caneton jaune
+    const DUCK = {
+      male: '<path d="M-9,-1 Q-10,-5 -6,-6 Q0,-7.4 5,-5.6 Q8,-4.4 7.4,-1 Q4,1.2 -3,1 Q-7.6,.8 -9,-1 Z" fill="url(#nt-duckb)"/>' +
+        '<path d="M2.4,-5.8 Q6.4,-6.2 7.4,-2.6 Q6,-1 3.2,-1.8 Z" fill="#6b3a24"/>' +
+        '<path d="M-9,-1 L-12,-3.4 L-11,-.6 Z" fill="#2b2b2b"/><path d="M-11.4,-3 Q-12.2,-4.4 -11,-4.6" stroke="#2b2b2b" stroke-width=".5" fill="none"/>' +
+        '<path d="M-5,-4.6 Q0,-6.2 4,-4.4 Q0,-3.2 -5,-4.6 Z" fill="#5d5b56"/><path d="M-3,-4.4 L1,-4.6" stroke="#3b5bdb" stroke-width=".9"/>' +
+        '<path d="M5.2,-6.4 L6,-8.6" stroke="#f1f1ea" stroke-width="1.1"/>' +
+        '<circle cx="6.4" cy="-10.6" r="2.8" fill="#1f6b3a"/><path d="M4.6,-9.2 Q5.4,-7.6 6.4,-7.8" stroke="#1f6b3a" stroke-width="2" fill="none"/>' +
+        '<circle cx="7.4" cy="-11.2" r=".45" fill="#111"/><path d="M8.8,-10.6 Q11.4,-10.8 11.6,-9.8 Q10.4,-9.4 8.8,-9.6 Z" fill="#e8c22a"/><circle cx="5.6" cy="-12" r=".5" fill="#4fb27a" opacity=".7"/>',
+      female: '<path d="M-9,-1 Q-10,-5 -6,-6 Q0,-7.4 5,-5.6 Q8,-4.4 7.4,-1 Q4,1.2 -3,1 Q-7.6,.8 -9,-1 Z" fill="url(#nt-duckf)"/>' +
+        '<path d="M-6,-3 q2,-1 4,0 M-2,-4.4 q2,-1 4,0 M0,-2.4 q2,-1 4,0 M-4,-1 q2,-.8 4,0" stroke="#4a3018" stroke-width=".45" fill="none"/>' +
+        '<path d="M-9,-1 L-11.6,-3 L-10.6,-.4 Z" fill="#5a3e22"/><path d="M-3,-4.4 L1,-4.6" stroke="#3b5bdb" stroke-width=".8"/>' +
+        '<path d="M4.6,-5.8 Q5,-8 6,-8.4" stroke="#8a6a44" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="6.2" cy="-10.2" r="2.6" fill="#8f6b44"/><path d="M4.4,-10.8 L8.4,-10.8" stroke="#4a3018" stroke-width=".5"/>' +
+        '<circle cx="7.2" cy="-10.6" r=".42" fill="#111"/><path d="M8.4,-10.2 Q11,-10.4 11.2,-9.4 Q10,-9 8.4,-9.2 Z" fill="#d9822b"/>',
+      baby: '<path d="M-5,-.6 Q-5.6,-3.6 -2.6,-4 Q1,-4.6 3.4,-3 Q4.4,-1.2 3,.2 Q-.6,1 -5,-.6 Z" fill="url(#nt-duckl)"/>' +
+        '<path d="M-2.4,-3 q1.6,-.8 3,0" stroke="#8a6420" stroke-width=".4" fill="none"/>' +
+        '<circle cx="3.6" cy="-5.4" r="2" fill="#f0c95a"/><path d="M2.2,-5.8 L5.6,-5.8" stroke="#6b4a1a" stroke-width=".45"/>' +
+        '<circle cx="4.4" cy="-5.7" r=".35" fill="#111"/><path d="M5.4,-5.2 Q7,-5.3 7.1,-4.7 Q6.3,-4.4 5.4,-4.6 Z" fill="#c98a2a"/>'
+    };
+    const vWake = (gx, gy, k, d) => {   // petit sillage en V derrière un canard
+      const e = document.createElementNS(NS, "path");
+      e.setAttribute("d", "M" + f(gx) + "," + f(gy) + " l" + f(-d * 5 * k) + "," + f(-1.2 * k) + " M" + f(gx) + "," + f(gy) + " l" + f(-d * 5 * k) + "," + f(1.4 * k));
+      e.setAttribute("stroke", "rgba(236,224,200,.45)"); e.setAttribute("stroke-width", f(.35 + .3 * k)); e.setAttribute("fill", "none"); e.setAttribute("stroke-linecap", "round");
+      e.style.transformBox = "fill-box"; e.style.transformOrigin = d > 0 ? "100% 50%" : "0% 50%";
+      rip.appendChild(e);
+      e.animate([{ transform: "scale(.4,.4)", opacity: .9 }, { transform: "scale(2,1.8)", opacity: 0 }], { duration: 1800, easing: "ease-out" }).onfinish = () => e.remove();
+    };
+    let ducksOn = false;
+    const ducks = () => {
+      if (decoLayer !== layer || !wsv.isConnected) return;
+      setTimeout(ducks, 35000 + Math.random() * 40000);
+      if (document.hidden || ducksOn) return;
+      // rangée devant ou derrière la barque, jamais à sa hauteur ; ils apparaissent et disparaissent en douceur sur l'eau libre
+      const gy = Math.random() < .5 ? 652 + Math.random() * 34 : 758 + Math.random() * 60;
+      const k = (.6 + (gy - 640) / 190 * .8) * 1.4, d = Math.random() < .5 ? 1 : -1;
+      const x0 = d > 0 ? Math.max(bLo, 505) + 10 : Math.min(bHi, 1118) - 10, x1 = d > 0 ? Math.min(bHi, 1118) - 10 : Math.max(bLo, 505) + 10;
+      if (Math.abs(x1 - x0) < 120) return;
+      const fam = [Math.random() < .5 ? "male" : "female"]; const nb = Math.random() < .7 ? 2 + Math.floor(Math.random() * 3) : 0;
+      if (nb) { fam[0] = "female"; for (let i = 0; i < nb; i++) fam.push("baby"); } else if (Math.random() < .6) fam.push(fam[0] === "male" ? "female" : "male");
+      const speed = 16 + Math.random() * 6, dur = Math.abs(x1 - x0) / speed * 1000;
+      ducksOn = true;
+      fam.forEach((t, i) => {
+        let gap = 0; for (let q = 1; q <= i; q++) gap += (fam[q] === "baby" ? (fam[q - 1] === "baby" ? 11 : 18) : 24) * k;   // chacun à sa place derrière le précédent
+        const g = document.createElementNS(NS, "g"), inner = document.createElementNS(NS, "g");
+        inner.setAttribute("transform", "scale(" + f(d * k) + " " + f(k) + ")"); inner.innerHTML = DUCK[t] + '<path d="M-9,.6 Q0,1.8 8,.6" stroke="rgba(236,228,210,.35)" stroke-width=".5" fill="none"/>';
+        g.appendChild(inner); rip.appendChild(g);
+        const ph = Math.random() * 6, kf = [], N = 60;
+        for (let j = 0; j <= N; j++) { const u = j / N, px = x0 - d * gap + (x1 - x0) * u, bob = Math.sin(u * 40 + ph + i) * .35 * k; kf.push({ transform: "translate(" + f(px) + "px," + f(gy + bob) + "px) rotate(" + f(Math.sin(u * 33 + i) * 2) + "deg)", opacity: u < .06 ? u / .06 : u > .94 ? (1 - u) / .06 : 1 }); }
+        const a = g.animate(kf, { duration: dur, easing: "linear" });
+        const wk = setInterval(() => { if (!g.isConnected) return clearInterval(wk); const t0 = a.currentTime / dur; if (t0 > .06 && t0 < .94) vWake(x0 - d * gap + (x1 - x0) * t0 - d * 8 * k, gy + .4, k * (t === "baby" ? .6 : 1), d); }, 650 + i * 40);
+        a.onfinish = () => { g.remove(); clearInterval(wk); if (i === fam.length - 1) ducksOn = false; };
+      });
+    };
+    // Bernaches du Canada en vol : silhouette de profil (long cou noir, mentonnière blanche, dos brun-gris),
+    // ailes articulées (bras + main) qui battent avec un vrai mouvement : montée, abattée, retour.
+    const wingPath = (W, T, sc, dx, dy) => {   // aile vue de profil : bord d'attaque (épaule → poignet → pointe), puis bord de fuite vers la queue avec les plumes
+      const P = (x, y) => [x * sc + dx, y * sc + dy], S = P(3, -1.2), w = P(W[0], W[1]), t = P(T[0], T[1]);
+      const tt = [t[0] - 2.6 * sc, t[1] + .5 * sc], wt = [w[0] - 7 * sc, w[1] + 1.2 * sc], R = P(-7, .6);
+      let fe = "";   // dentelure des rémiges entre la pointe et le poignet
+      for (let q = 1; q <= 4; q++) { const u = q / 5, a = [tt[0] + (wt[0] - tt[0]) * u, tt[1] + (wt[1] - tt[1]) * u]; fe += " L" + f(a[0] + .8 * sc) + "," + f(a[1] - .5 * sc) + " L" + f(a[0]) + "," + f(a[1]); }
+      return "M" + S.map(f).join(",") + " Q" + f((S[0] + w[0]) / 2 + .6) + "," + f((S[1] + w[1]) / 2 - 1.2 * sc) + " " + w.map(f).join(",") + " Q" + f((w[0] + t[0]) / 2 + .4) + "," + f((w[1] + t[1]) / 2 - .6 * sc) + " " + t.map(f).join(",") +
+        " L" + tt.map(f).join(",") + fe + " L" + wt.map(f).join(",") + " Q" + f((wt[0] + R[0]) / 2) + "," + f((wt[1] + R[1]) / 2 + .8 * sc) + " " + R.map(f).join(",") + " Z";
+    };
+    // positions du poignet (W) et de la pointe (T) au fil d'un battement
+    const FLAP = [[[-1, -9], [-7, -18]], [[-2, -6], [-12, -10]], [[-2.5, -1.5], [-14, 0]], [[-1.5, 3.5], [-10, 9]], [[-1, 2], [-12, 4]], [[-1.5, -4], [-11, -11]], [[-1, -9], [-7, -18]]];
+    const GOOSE = (fl, ph) => {
+      const kt = "0;.16;.32;.5;.66;.84;1", ks = FLAP.map(() => ".45 0 .55 1").slice(1).join(";");
+      const far = FLAP.map(p => wingPath(p[0], p[1], .85, 2.5, -1.2)).join(";"), near = FLAP.map(p => wingPath(p[0], p[1], 1, 0, 0)).join(";");
+      const anim = v => '<animate attributeName="d" dur="' + fl + 's" begin="-' + ph + 's" repeatCount="indefinite" calcMode="spline" keyTimes="' + kt + '" keySplines="' + ks + '" values="' + v + '"/>';
+      return '<path fill="#3a3530">' + anim(far) + '</path>' +
+        '<path d="M-13,0 L-16.5,-1.6 L-16,0 L-16.5,1.6 Z" fill="#141210"/>' +
+        '<path d="M11,-1.6 Q6,-3.8 -2,-3.2 Q-10,-2.6 -13.4,0 Q-10,2.6 -2,2.8 Q7,2.6 11,1 Z" fill="url(#nt-goose)"/>' +
+        '<path d="M-12,.8 Q-9,2 -5,2.4 Q-8,1.2 -12,.8 Z" fill="#f2efe8"/>' +
+        '<path d="M2,2.4 Q7,2.2 10.4,.9" stroke="#d9d2c4" stroke-width=".9" fill="none" opacity=".8"/>' +
+        '<path d="M10.4,-.4 Q14,-1.6 18.6,-2.4" stroke="#141210" stroke-width="2.3" stroke-linecap="round" fill="none"/>' +
+        '<ellipse cx="20" cy="-2.7" rx="2.4" ry="1.7" fill="#141210"/>' +
+        '<path d="M18.6,-2.2 Q19.6,-.9 21,-1.6 Q20.4,-2.6 19.4,-2.9 Z" fill="#f4f2ec"/>' +
+        '<path d="M22.2,-2.9 L24.6,-2.3 L22.2,-1.9 Z" fill="#111"/><circle cx="20.9" cy="-3.2" r=".35" fill="#3a3a3a"/>' +
+        '<path fill="#5b544c" stroke="#2a2622" stroke-width=".25">' + anim(near) + '</path>';
+    };
+    rip.insertAdjacentHTML("beforebegin", '<defs><linearGradient id="nt-goose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6258"/><stop offset=".6" stop-color="#8c8478"/><stop offset="1" stop-color="#cfc8bb"/></linearGradient></defs>');
+    const birds = () => {
+      if (decoLayer !== layer || !wsv.isConnected) return;
+      setTimeout(birds, 16000 + Math.random() * 24000);
+      if (document.hidden) return;
+      // un petit vol en V traverse le ciel ; chaque oie bat des ailes à son propre rythme
+      const vis0 = Math.max(0, -ox / s), vis1 = Math.min(1600, (bgEl.clientWidth - ox) / s), d = Math.random() < .5 ? 1 : -1;
+      const n = 2 + Math.floor(Math.random() * 6), y0 = 150 + Math.random() * 220, k = .42 + Math.random() * .22;
+      const xa = d > 0 ? vis0 - 80 : vis1 + 80, xb = d > 0 ? vis1 + 80 : vis0 - 80, speed = 42 + Math.random() * 18, dur = Math.abs(xb - xa) / speed * 1000;
+      for (let i = 0; i < n; i++) {
+        const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1, ox2 = -d * row * 32 * k, oy2 = side * row * 12 * k + (Math.random() - .5) * 3;
+        const fl = (.78 + Math.random() * .16).toFixed(2), ph = (Math.random() * .8).toFixed(2);
+        const g = document.createElementNS(NS, "g"), sc = k * (.9 + Math.random() * .18);
+        g.innerHTML = '<g transform="scale(' + f(d * sc) + ' ' + f(sc) + ')">' + GOOSE(fl, ph) + '</g>';
+        sky.appendChild(g);
+        const kf = [], N = 60, wav = Math.random() * 6;
+        for (let j = 0; j <= N; j++) { const u = j / N, px = xa + ox2 + (xb - xa) * u, py = y0 + oy2 + Math.sin(u * 14 + wav + i) * 2.5 * k - Math.sin(u * Math.PI) * 18; kf.push({ transform: "translate(" + f(px) + "px," + f(py) + "px) rotate(" + f(Math.cos(u * 14 + wav + i) * 1.5 * d) + "deg)" }); }
+        g.animate(kf, { duration: dur * (1 + i * .012), easing: "linear" }).onfinish = () => g.remove();
+      }
+    };
+    setTimeout(birds, 4000 + Math.random() * 8000);
+    setTimeout(ducks, 9000 + Math.random() * 15000);
     const ripple = (lx, big) => {   // ronds dans l'eau, posés dans le paysage (ils restent sur place quand la barque avance)
       const e = document.createElementNS(NS, "ellipse");
       e.setAttribute("cx", f(x + dir * lx * SC)); e.setAttribute("cy", Y + 1); e.setAttribute("fill", "none"); e.setAttribute("stroke", "rgba(240,215,180,.5)"); e.setAttribute("stroke-width", ".8");
@@ -3290,7 +3420,7 @@
     const tip = a => [PIV[0] + Math.cos(a * d2r) * ROD, PIV[1] + Math.sin(a * d2r) * ROD];
     const ease = u => u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
     const drawTails = () => { let h = ""; caught.slice(-4).forEach((col, k) => { h += '<g transform="translate(' + f(-4 + k * 2.6) + ' -27) rotate(' + (k % 2 ? 78 : 102) + ') scale(.55)"><path d="M5,-2.2 L11,-5.5 L9.6,0 L11,5.5 L5,2.2 Z" fill="' + col + '" stroke="#2d3a2c" stroke-width=".5"/></g>'; }); tails.innerHTML = h; };
-    let lastStroke = 0, lastWake = 0, lastRest = 0;
+    let lastStroke = 0, lastWake = 0, lastRest = 0; let lastFl = "", haloOn = false, lastHS = 0;
     const frame = now => {
       if (decoLayer !== layer || !box.isConnected) { removeEventListener("resize", fit); wsv.remove(); return; }
       const dt = Math.min(50, now - lastNow) / 1000; lastNow = now; T += dt;
@@ -3313,11 +3443,21 @@
         const u = Math.min(1, T / 1.8);
         rodA = u < .45 ? 172 + (222 - 172) * ease(u / .45) : 222 + (322 - 222) * ease((u - .45) / .55);
         if (u > .55) { showLine = true; bobOn = true; const v = ease((u - .55) / .45), tp = tip(rodA); fx = tp[0] + (BOBX - tp[0]) * v; fy = tp[1] * (1 - v) - Math.sin(v * Math.PI) * 26; }
-        if (u >= 1) { ripple(BOBX, false); wait = 3.5 + Math.random() * 7; go("wait"); }
+        if (u >= 1) { ripple(BOBX, false); willBite = Math.random() > 1 / 3; wait = willBite ? 3.5 + Math.random() * 7 : 6 + Math.random() * 5; go("wait"); }
       } else if (st === "wait" || st === "bite") {   // le bouchon flotte… puis plonge d'un coup
         rodA = 322 + Math.sin(now / 1200) * 1.2; showLine = true; bobOn = true; fx = BOBX; fy = 0; bobDY = Math.sin(now / 520) * .6;
-        if (st === "wait" && T > wait) { go("bite"); ripple(BOBX, true); setFish(pickFish()); }
-        if (st === "bite") { bobDY = T < 1.3 ? 1.2 + Math.sin(T * 18) * 1.6 : 0; rodA = 322 + Math.sin(T * 26) * 1.6; if (T > 1.3) { ripple(BOBX, true); go("pull"); } }
+        if (st === "wait" && T > wait) { if (willBite) { go("bite"); hooked = false; ripple(BOBX, true); setFish(pickFish()); } else go("reel"); }   // parfois rien ne mord : il remonte sa ligne
+        if (st === "bite") {   // ça mord ! le bouchon s'agite 2,5 s : clic = poisson, sinon il se décroche
+          bobDY = 1.2 + Math.sin(T * 16) * 1.8; rodA = 322 + Math.sin(T * 24) * 1.2;
+          if (Math.random() < dt * 2.2) ripple(BOBX, false);
+          if (hooked) { ripple(BOBX, true); go("pull"); } else if (T > 2.5) { ripple(BOBX, true); go("reel"); }
+        }
+      } else if (st === "reel") {   // ligne vide : la canne se relève et le bouchon revient vers le pêcheur
+        const u = Math.min(1, T / 1.4), p = ease(u);
+        rodA = 322 - 30 * p; showLine = u < .95; bobOn = u < .95;
+        const tp = tip(rodA); fx = BOBX + (tp[0] - BOBX) * p; fy = (tp[1] + 6) * p - Math.sin(p * Math.PI) * 8;
+        if (T < dt * 1.5) ripple(BOBX, false);
+        if (u >= 1) { T = 0; st = "stow"; stowFrom = 292; }
       } else if (st === "pull") {   // il ferre : la canne se relève, le poisson sort de l'eau et file vers le seau
         const u = Math.min(1, T / 2.6);
         rodA = 322 - 42 * ease(Math.min(1, u * 2)) + (u > .5 ? 58 * ease((u - .5) / .5) : 0);
@@ -3332,9 +3472,10 @@
         const sx = -36, sy = -31, ex = 92, ey = 0, cx = 30, cy = -95;
         fx = (1 - p) * (1 - p) * sx + 2 * (1 - p) * p * cx + p * p * ex; fy = (1 - p) * (1 - p) * sy + 2 * (1 - p) * p * cy + p * p * ey;
         if (u >= 1) { ripple(92, true); splash(92); go("stow"); }
-      } else if (st === "stow") {   // il range sa canne et reprend les avirons
-        const u = Math.min(1, T / 1.5); rodA = 338 - (338 - 172) * ease(u);   // repasse par le haut (canne levée), jamais dans la barque ni dans l'eau
-        if (u >= 1) { rodA = 172; newTarget(); go("row"); }
+      } else if (st === "stow") {
+        const sf = stowFrom;   // il range sa canne et reprend les avirons
+        const u = Math.min(1, T / 1.5); rodA = sf - (sf - 172) * ease(u);   // repasse par le haut (canne levée), jamais dans la barque ni dans l'eau
+        if (u >= 1) { rodA = 172; stowFrom = 338; newTarget(); go("row"); }
       }
       rodA = ((rodA % 360) + 360) % 360;
       // l'eau réagit : vitesse de la barque → sillage, vague d'étrave ; au repos, petits ronds le long de la coque
@@ -3349,6 +3490,20 @@
         bowW.setAttribute("d", bw); bowW.setAttribute("opacity", f(Math.min(1, spd * 1.4))); }
       // la petite image glisse sur l'écran (déplacement fluide, sans redessiner le paysage)
       box.style.transform = "translate3d(" + f(ox + (x + VX * SC) * s) + "px," + f(oy + (Y + (VY + bobY) * SC) * s) + "px,0)";
+      // la nuit : la barque s'assombrit comme le reste du décor, mais la lanterne l'éclaire et fait un halo qui suit la barque
+      { const nightL = bgEl._night || 0;
+        const fl = "brightness(" + (.86 * (1 - (bgEl._nightDark || 0)) + .3 * nightL).toFixed(2) + ")";
+        if (fl !== lastFl) { box.style.filter = lastFl = fl; }   // ne change que quand la lumière change vraiment
+        if (nightL < .004) { if (haloOn) { halo.style.visibility = haloR.style.visibility = "hidden"; haloOn = false; } }
+        else {
+          const HS = 240 * SC * s, RW = 70 * SC * s, RH = 150 * SC * s, lx = x - 54 * dir * SC, ly = Y + (-40 + bobY) * SC, ry = Y + 46 * SC;
+          if (!haloOn) { halo.style.visibility = haloR.style.visibility = "visible"; haloOn = true; }
+          if (HS !== lastHS) { lastHS = HS; halo.style.width = halo.style.height = f(HS) + "px"; haloR.style.width = f(RW) + "px"; haloR.style.height = f(RH) + "px"; }
+          halo.style.transform = "translate3d(" + f(ox + lx * s - HS / 2) + "px," + f(oy + ly * s - HS / 2) + "px,0)";
+          halo.style.opacity = (nightL * (.9 + Math.sin(now / 230) * .06 + Math.sin(now / 97) * .04)).toFixed(3);
+          haloR.style.transform = "translate3d(" + f(ox + lx * s - RW / 2) + "px," + f(oy + ry * s - RH / 2) + "px,0) scaleX(" + (1 + Math.sin(now / 180) * .08).toFixed(3) + ")";
+          haloR.style.opacity = (nightL * (.75 + Math.sin(now / 140) * .1)).toFixed(3);
+        } }
       dirG.setAttribute("transform", "scale(" + dir + " 1) rotate(" + f(tilt) + ")");
       body.setAttribute("transform", "rotate(" + f(lean) + " 8 -16)");
       const sh = [SHO[0] + lean * .5, SHO[1] + Math.abs(lean) * .1];
@@ -3369,7 +3524,7 @@
       hand.setAttribute("transform", "translate(" + f(hp[0]) + " " + f(hp[1]) + ")");
       { const dx = hp[0] - sh[0], dy = hp[1] - sh[1], L = Math.hypot(dx, dy) || 1; cuff.setAttribute("d", "M" + f(hp[0] - dx / L * 4) + "," + f(hp[1] - dy / L * 4) + " L" + f(hp[0] - dx / L * 2.4) + "," + f(hp[1] - dy / L * 2.4)); }
       wake.setAttribute("opacity", rowing ? f(.4 + .6 * Math.abs(Math.sin(phase * Math.PI))) : "0");
-      glow.setAttribute("opacity", f(.14 + Math.sin(now / 230) * .03 + Math.sin(now / 97) * .02));
+      glow.setAttribute("opacity", f(.14 + (bgEl._night || 0) * .5 + Math.sin(now / 230) * .03 + Math.sin(now / 97) * .02));
       const ra = rodA * d2r, ma = ra + Math.PI / 2, up = ra - Math.PI / 2;
       const loaded = showLine || fishOn;   // la canne ne plie que quand la ligne tire
       const bend = !loaded ? 0 : st === "bite" ? 7 + Math.abs(Math.sin(T * 18)) * 4 : st === "pull" ? 10 * (1 - Math.min(1, T / 2.2)) + 3 : 2;
@@ -3382,6 +3537,9 @@
       reel.setAttribute("cx", f(PIV[0] - Math.cos(ra) * 3 + Math.cos(ma) * 2.4)); reel.setAttribute("cy", f(PIV[1] - Math.sin(ra) * 3 + Math.sin(ma) * 2.4));
       const ey = fishOn ? fy : fy + bobDY - bobY;
       line.setAttribute("d", showLine ? "M" + f(tp[0]) + "," + f(tp[1]) + " Q" + f((tp[0] + fx) / 2) + "," + f(Math.max(tp[1], ey) + 6) + " " + f(fx) + "," + f(ey) : "");
+      const biting = st === "bite";
+      alertG.setAttribute("opacity", biting ? "1" : "0");
+      if (biting) { alertG.setAttribute("transform", "translate(" + f(dir * 9.6) + " " + f(-75 + Math.sin(now / 140) * 1.5) + ")"); alertIn.setAttribute("transform", "scale(" + f(1 + Math.abs(Math.sin(now / 180)) * .18) + ")"); }
       bob.setAttribute("opacity", bobOn && !fishOn ? 1 : 0); bob.setAttribute("transform", "translate(" + f(fx) + " " + f(ey) + ")");
       fish.setAttribute("opacity", fishOn ? 1 : 0);
       if (fishOn) fish.setAttribute("transform", "translate(" + f(fx) + " " + f(fy) + ") rotate(" + f(sp.boot ? (st === "throw" ? T * 400 : 20 + Math.sin(now / 300) * 8) : -70 + Math.sin(now / 55) * 24) + ")");
@@ -3457,8 +3615,8 @@
       '<radialGradient id="nt-sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".9"/><stop offset=".3" stop-color="#ffb26b" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a4c" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="nt-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c6b8" stop-opacity="0"/><stop offset=".5" stop-color="#d8c6b8" stop-opacity=".22"/><stop offset="1" stop-color="#d8c6b8" stop-opacity="0"/></linearGradient>' +
       '<filter id="nt-blur"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="nt-soft" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="3"/></filter></defs>';
-    g += '<rect width="' + W + '" height="' + SH + '" fill="url(#nt-sky)"/>';
-    g += '<circle cx="1120" cy="470" r="260" fill="url(#nt-sun)"/>';
+    // ciel à part (derrière le paysage) : il change de couleur en continu sans redessiner les montagnes
+    let skyG = '<rect width="' + W + '" height="' + SH + '" fill="url(#nt-sky)"/>';
     // montagnes : la plus lointaine bleutée dans la brume, enneigée
     const land = ridge(330, 170, 14, "#5b6b8c", "#e6e9f2") + ridge(420, 130, 18, "#3c4a68", "#c9d1e3") + ridge(500, 70, 26, "#2a3550", null);
     g += land;
@@ -3478,14 +3636,132 @@
     // premier plan : rive rocheuse, grandes épinettes et un érable rouge sur les côtés
     let front = '<path d="M0,900 L0,760 Q120,740 220,790 Q300,820 360,900 Z" fill="#141c14"/><path d="M1600,900 L1600,740 Q1480,730 1380,780 Q1300,820 1250,900 Z" fill="#141c14"/>';
     front += '<ellipse cx="300" cy="868" rx="70" ry="22" fill="#2a2e2a"/><ellipse cx="1330" cy="872" rx="80" ry="24" fill="#262a26"/><ellipse cx="380" cy="890" rx="40" ry="14" fill="#333833"/>';
-    const left = spruce(70, 920, 820, 300, "#0d2216") + spruce(190, 930, 600, 220, "#10291a") + maple(330, 900, 300, ["#f6b54a", "#ee8a2c", "#de5a22", "#c2341c", "#931f15", "#5e1410"], 140);
-    const right = spruce(1530, 930, 860, 320, "#0d2216") + spruce(1400, 930, 560, 210, "#122c1c") + maple(1270, 905, 260, ["#f2c14e", "#eb9330", "#d9601f", "#b8321a", "#86201a", "#561410"], 130);
-    g += front + '<g class="nt-front nt-left">' + left + '</g><g class="nt-front nt-right">' + right + '</g>';
-    g += '<rect width="' + W + '" height="' + H + '" fill="#050a10" opacity=".22"/>';   // voile pour que le texte reste lisible
+    // chaque arbre a son propre groupe, ancré à son pied (x, base) ; k = souplesse, t = lenteur (les grands arbres balancent plus lentement)
+    const TREES = [
+      { x: 70, b: 920, k: .9, t: 1.15, svg: spruce(70, 920, 820, 300, "#0d2216") },
+      { x: 190, b: 930, k: 1.15, t: .9, svg: spruce(190, 930, 600, 220, "#10291a") },
+      { x: 330, b: 900, k: .75, t: 1, svg: maple(330, 900, 300, ["#f6b54a", "#ee8a2c", "#de5a22", "#c2341c", "#931f15", "#5e1410"], 140) },
+      { x: 1530, b: 930, k: .9, t: 1.2, svg: spruce(1530, 930, 860, 320, "#0d2216") },
+      { x: 1400, b: 930, k: 1.2, t: .88, svg: spruce(1400, 930, 560, 210, "#122c1c") },
+      { x: 1270, b: 905, k: .8, t: .95, svg: maple(1270, 905, 260, ["#f2c14e", "#eb9330", "#d9601f", "#b8321a", "#86201a", "#561410"], 130) },
+    ];
+    g += '<rect width="' + W + '" height="' + H + '" fill="#050a10" opacity=".22"/>';   // voile pour que le texte reste lisible (le premier plan a le sien : filtre plus sombre)
     const bg = document.createElement("div"); bg.className = "nt-bg";
-    bg.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice">' + g + '</svg>';
+    bg.innerHTML = '<svg class="nt-skysvg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + skyG + '</svg><svg class="nt-main" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice">' + g + '</svg>';
     layer.appendChild(bg);
     ntBoat(bg.querySelector(".nt-boatwrap"), layer);
+    // premier plan : les rochers (fixes) dans un calque, et CHAQUE arbre dans sa propre petite image ;
+    // un arbre qui bouge est seulement penché par la carte graphique, rien n'est redessiné (beaucoup plus fluide)
+    const fg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); fg.setAttribute("class", "nt-fg"); fg.setAttribute("viewBox", "0 0 " + W + " " + H); fg.setAttribute("preserveAspectRatio", "xMidYMax slice"); fg.setAttribute("aria-hidden", "true");
+    let n = 0;   // assombrissement intégré au dessin (calculé une seule fois, pas à chaque image)
+    const dark = inner => { const id = "nt-dk-" + (n++); return '<defs><filter id="' + id + '" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="matrix" values=".78 0 0 0 0 0 .78 0 0 0 0 0 .78 0 0 0 0 0 1 0"/></filter></defs><g filter="url(#' + id + ')">' + inner + '</g>'; };
+    fg.innerHTML = dark(front); bg.appendChild(fg);
+    const treeEls = TREES.map(t => {
+      const g0 = document.createElementNS("http://www.w3.org/2000/svg", "g"); g0.innerHTML = t.svg; fg.appendChild(g0);
+      const bb = g0.getBBox(); g0.remove();
+      const m = 40, vb = [bb.x - m, bb.y - m, bb.width + 2 * m, Math.max(bb.height + 2 * m, t.b + 4 - (bb.y - m))];
+      const el = document.createElementNS("http://www.w3.org/2000/svg", "svg"); el.setAttribute("class", "nt-treesvg"); el.setAttribute("viewBox", vb.map(v => v.toFixed(1)).join(" ")); el.setAttribute("preserveAspectRatio", "none"); el.setAttribute("aria-hidden", "true");
+      el.innerHTML = dark(t.svg); el._vb = vb; el._t = t; bg.appendChild(el); return el;
+    });
+    const fitTrees = () => {
+      const w = bg.clientWidth || innerWidth, h = bg.clientHeight || innerHeight, sc = Math.max(w / W, h / H), ox = (w - W * sc) / 2, oy = h - H * sc;
+      treeEls.forEach(el => { const vb = el._vb, t = el._t; Object.assign(el.style, { left: (ox + vb[0] * sc).toFixed(1) + "px", top: (oy + vb[1] * sc).toFixed(1) + "px", width: (vb[2] * sc).toFixed(1) + "px", height: (vb[3] * sc).toFixed(1) + "px", transformOrigin: ((t.x - vb[0]) * sc).toFixed(1) + "px " + ((t.b - vb[1]) * sc).toFixed(1) + "px" }); });
+    };
+    fitTrees(); addEventListener("resize", fitTrees);
+    { const stopFit = () => { if (decoLayer !== layer) { removeEventListener("resize", fitTrees); return; } setTimeout(stopFit, 5000); }; setTimeout(stopFit, 5000); }
+    // ---- Jour, coucher de soleil, crépuscule, nuit, aube : le paysage change de lumière en continu ----
+    // Un cycle complet dure 5 minutes et suit l'horloge (il reprend au même moment après un rechargement).
+    // Pour rester fluide, rien n'est jamais redessiné : chaque ciel est une image fixe, on fait seulement varier
+    // leur transparence (fondu enchaîné), et le soleil et la lune glissent (déplacement) ; c'est la carte graphique qui fait le travail.
+    {
+      const CYCLE = 5 * 60 * 1000, NSV = "http://www.w3.org/2000/svg";
+      const mkSvg = (cls, inner, vb) => { const e = document.createElementNS(NSV, "svg"); e.setAttribute("class", "nt-cy " + cls); e.setAttribute("viewBox", vb || "0 0 " + W + " " + H); e.setAttribute("preserveAspectRatio", vb ? "xMidYMid meet" : "xMidYMax slice"); e.setAttribute("aria-hidden", "true"); e.innerHTML = inner; if (/sky|lake/.test(cls)) e.style.visibility = "hidden"; return e; };
+      const PH = {
+        day:    { sky: ["#3f7fc4", "#76a9dc", "#b6d4ee", "#dcebf5"], lake: "#bcd6ec" },
+        sunset: { sky: ["#2c4f86", "#c97b5a", "#f2a35c", "#ffcf7a"], lake: "#f0a060" },
+        dusk:   { sky: ["#0d1a2e", "#2b3d5c", "#b8664a", "#e8a05e"], lake: "#c47a52" },
+        night:  { sky: ["#03060d", "#08101f", "#111a30", "#18213a"], lake: "#141c30" },
+        dawn:   { sky: ["#1d2b52", "#5a5a86", "#d48a8a", "#f4b98a"], lake: "#d89a8a" },
+      };
+      const main = bg.querySelector(".nt-main"), sky0 = bg.querySelector(".nt-skysvg");
+      const L = {};
+      for (const k in PH) {
+        const c = PH[k].sky;
+        const sk = mkSvg("nt-cy-sky", '<defs><linearGradient id="nt-cs-' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".45" stop-color="' + c[1] + '"/><stop offset=".8" stop-color="' + c[2] + '"/><stop offset="1" stop-color="' + c[3] + '"/></linearGradient></defs><rect width="' + W + '" height="' + (SH + 4) + '" fill="url(#nt-cs-' + k + ')"/>');
+        const lk = mkSvg("nt-cy-lake", '<defs><linearGradient id="nt-cl-' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + PH[k].lake + '" stop-opacity=".75"/><stop offset=".18" stop-color="' + PH[k].lake + '" stop-opacity=".22"/><stop offset=".6" stop-color="' + PH[k].lake + '" stop-opacity=".06"/><stop offset="1" stop-color="' + PH[k].lake + '" stop-opacity="0"/></linearGradient></defs><rect y="' + SH + '" width="' + W + '" height="' + (H - SH) + '" fill="url(#nt-cl-' + k + ')"/>');
+        bg.insertBefore(sk, main); bg.insertBefore(lk, main.nextSibling); L[k] = { sk, lk };
+      }
+      // étoiles (fixes), soleil et lune (petites images qui se déplacent)
+      let st = "", sd3 = 7; const r3 = () => { sd3 = (sd3 * 16807) % 2147483647; return (sd3 - 1) / 2147483646; };
+      for (let k = 0; k < 140; k++) { const x = r3() * W, y = r3() * 520, r = .5 + r3() * r3() * 1.6; st += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '" fill="#fff" opacity="' + f(.35 + r3() * .65) + '"/>'; }
+      const stars = mkSvg("nt-cy-stars", st); bg.insertBefore(stars, main);
+      const sun = mkSvg("nt-cy-body", '<defs><radialGradient id="nt-cy-sg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".9"/><stop offset=".3" stop-color="#ffb26b" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a4c" stop-opacity="0"/></radialGradient></defs><circle r="260" fill="url(#nt-cy-sg)"/><circle r="20" fill="#fff1cc"/>', "-260 -260 520 520");
+      const moon = mkSvg("nt-cy-body", '<circle r="60" fill="#dfe8ff" opacity=".08"/><circle r="34" fill="#dfe8ff" opacity=".1"/><circle r="17" fill="#eef2ff"/><circle cx="-4" cy="-3" r="3.4" fill="#c9d2ea"/><circle cx="5" cy="4" r="2.4" fill="#ccd4ea"/><circle cx="2" cy="-7" r="1.6" fill="#cfd6ea"/>', "-60 -60 120 120");
+      bg.insertBefore(sun, main); bg.insertBefore(moon, main);
+      sky0.remove();   // l'ancien ciel fixe n'est plus utile
+      // voiles de lumière sur tout le décor (simple transparence, pas de mélange de couleurs coûteux)
+      const ovN = document.createElement("div"), ovD = document.createElement("div"), ovW = document.createElement("div");
+      ovN.className = "nt-ov nt-ov-night"; ovD.className = "nt-ov nt-ov-day"; ovW.className = "nt-ov nt-ov-warm";
+      bg.append(ovD, ovW, ovN);
+      bg.append(...bg.querySelectorAll(".nt-halo-ref, .nt-boatsvg, .nt-halo:not(.nt-halo-ref)"));   // la barque et sa lumière passent au-dessus du voile de nuit (elles gèrent leur propre obscurité)
+      // états clés : phase, soleil (x, y, éclat), lune, étoiles, voiles (nuit, jour, chaud)
+      // chaque passage (jour → coucher → crépuscule → nuit → aube → jour) dure au moins une demi-minute, jamais d'un coup
+      const K = [
+        { t: 0,   p: "day",    sun: [0, 0, .6],  moon: 0,  star: 0,   n: 0,   d: .10, w: 0 },
+        { t: .24, p: "day",    sun: [0, 0, .6],  moon: 0,  star: 0,   n: 0,   d: .10, w: 0 },
+        { t: .34, p: "sunset", sun: [0, 0, 1],   moon: 0,  star: 0,   n: .05, d: .02, w: .10 },
+        { t: .44, p: "dusk",   sun: [0, 0, .6],  moon: .5, star: .15, n: .16, d: 0,   w: .04 },
+        { t: .54, p: "night",  sun: [0, 0, 0],   moon: 1,  star: .7,  n: .35, d: 0,   w: 0 },
+        { t: .62, p: "night",  sun: [0, 0, 0],   moon: 1,  star: 1,   n: .45, d: 0,   w: 0 },
+        { t: .74, p: "night",  sun: [0, 0, .2],  moon: 1,  star: 1,   n: .42, d: 0,   w: 0 },
+        { t: .86, p: "dawn",   sun: [0, 0, .8],  moon: .2, star: .2,  n: .14, d: .03, w: .07 },
+        { t: 1,   p: "day",    sun: [0, 0, .6],  moon: 0,  star: 0,   n: 0,   d: .10, w: 0 },
+      ];
+      const lin = (a, b, u) => a + (b - a) * u;
+      const KN = K.length - 1, at = j => K[((j % KN) + KN) % KN];   // la liste boucle (le dernier état = le premier)
+      const smooth = (get, i, u) => {   // spline de Catmull-Rom : variation continue, sans à-coup aux changements d'étape
+        const p0 = get(at(i - 1)), p1 = get(K[i]), p2 = get(K[i + 1]), p3 = get(at(i + 2)), u2 = u * u, u3 = u2 * u;
+        return Math.min(1, Math.max(0, .5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3)));
+      };
+      let s = 1, ox = 0, oy = 0;
+      const fit = () => { const w = bg.clientWidth || innerWidth, h = bg.clientHeight || innerHeight; s = Math.max(w / W, h / H); ox = (w - W * s) / 2; oy = h - H * s; sun.style.width = sun.style.height = f(520 * s) + "px"; moon.style.width = moon.style.height = f(120 * s) + "px"; };
+      fit(); addEventListener("resize", fit);
+      const place = (el, x, y, half) => { el.style.transform = "translate3d(" + f(ox + (x - half) * s) + "px," + f(oy + (y - half) * s) + "px,0)"; };
+      let lastFast = 0, curA = "", curB = "";
+      const apply = now => {
+        if (decoLayer !== layer || !bg.isConnected) { removeEventListener("resize", fit); return; }
+        requestAnimationFrame(apply);
+        const t = (Date.now() % CYCLE) / CYCLE; let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++;
+        const A = K[i], B = K[i + 1], u = (t - A.t) / (B.t - A.t || 1);   // progression régulière (sans ralentir ni accélérer à chaque étape)
+        // fondu : la phase de départ est en dessous et pleine, celle d'arrivée par-dessus et de plus en plus visible
+        // (l'ordre des calques est fixe : celui qui est dessous reste plein, celui du dessus apparaît ou disparaît)
+        if (curA !== A.p || curB !== B.p) { curA = A.p; curB = B.p; for (const k in L) { const on = k === A.p || k === B.p; L[k].sk.style.visibility = L[k].lk.style.visibility = on ? "visible" : "hidden"; } }
+        for (const w of ["sk", "lk"]) {
+          const a = L[A.p][w], b = L[B.p][w];
+          if (a === b) { a.style.opacity = 1; continue; }
+          if (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) { a.style.opacity = 1; b.style.opacity = u.toFixed(3); }
+          else { b.style.opacity = 1; a.style.opacity = (1 - u).toFixed(3); }
+        }
+        // soleil et lune suivent exactement le même arc : ils se lèvent à gauche derrière les montagnes, montent tout en haut, puis se couchent à droite
+        const arc = p => [150 + 1300 * p, 615 - 580 * Math.pow(Math.sin(Math.PI * p), .25)];   // monte vite, puis passe tout en haut, au-dessus des cases
+        const ps = Math.min(1, Math.max(0, ((t - .80 + 1) % 1) / .60)), pm = Math.min(1, Math.max(0, (t - .41) / .40));   // lever du soleil vers .80, coucher vers .40 ; la lune entre les deux
+        const [sx, sy] = arc(ps), se = smooth(k => k.sun[2], i, u);
+        const op = (el, v) => { el.style.opacity = v.toFixed(3); el.style.visibility = v < .004 ? "hidden" : "visible"; };   // invisible = pas dessiné du tout
+        place(sun, sx, sy, 260); op(sun, Math.min(1, se * 1.4));
+        const [mx, my] = arc(pm);
+        place(moon, mx, my, 60); op(moon, smooth(k => k.moon, i, u));
+        op(stars, smooth(k => k.star, i, u));
+        const nv = smooth(k => k.n, i, u); bg._nightDark = nv; bg._night = Math.min(1, Math.max(0, (nv - .08) / .37));
+        op(ovN, nv); op(ovD, smooth(k => k.d, i, u)); op(ovW, smooth(k => k.w, i, u));
+      };
+      requestAnimationFrame(apply);
+    }
+
+    // léger balancement permanent, chaque arbre à son rythme (le pied reste fixe, c'est la cime qui bouge)
+    treeEls.forEach((el, i) => {
+      const t = TREES[i], per = (5200 + Math.random() * 3600) * t.t, a = (.25 + Math.random() * .25) * t.k;
+      el.animate([{ transform: "skewX(0deg)" }, { transform: "skewX(" + f(a) + "deg)" }, { transform: "skewX(0deg)" }, { transform: "skewX(" + f(-a * .75) + "deg)" }, { transform: "skewX(0deg)" }], { duration: per, iterations: Infinity, easing: "ease-in-out", delay: -Math.random() * per });
+    });
     scoreBadge(layer, "fish");
     // feuilles d'érable qui tombent un peu partout
     const COLS = ["#c0261b", "#e04a1f", "#ef7d26", "#f5a623", "#d4351c", "#b5531f", "#f2c14e"];
@@ -3511,13 +3787,15 @@
       setTimeout(fall, Math.random() * 9000);
     }
     // Vent : de temps en temps, au hasard, une rafale secoue légèrement les arbres et emporte quelques feuilles de côté
-    const L = bg.querySelector(".nt-left"), R = bg.querySelector(".nt-right"), S = bg.querySelector(".nt-shore");
     const gust = () => {
       if (decoLayer !== layer || !layer.isConnected) return;
       const dir = Math.random() < .5 ? -1 : 1, st = .6 + Math.random() * .8, dur = 2600 + Math.random() * 2200;
-      const shake = (el, k) => el.animate([0, 1.6, -.5, 1.1, -.3, .5, 0].map(v => ({ transform: "rotate(" + f(v * st * k * dir) + "deg)" })), { duration: dur, easing: "ease-in-out" });
-      if (L) shake(L, 1); if (R) setTimeout(() => R.isConnected && shake(R, 1.1), 180 + Math.random() * 250);
-      if (S) S.animate([0, 1, -.4, .6, 0].map(v => ({ transform: "skewX(" + f(v * st * 1.2 * dir) + "deg)" })), { duration: dur * 1.1, easing: "ease-in-out" });
+      // la rafale traverse l'écran : chaque arbre la reçoit à son tour, plie dans le sens du vent puis revient en oscillant de moins en moins
+      treeEls.forEach((el, i) => {
+        const t = TREES[i], delay = (dir > 0 ? t.x : W - t.x) / W * 1100 + Math.random() * 250;
+        const A = -dir * st * t.k * (1.8 + Math.random() * .9), d = dur * t.t * (.85 + Math.random() * .3);
+        setTimeout(() => { if (el.isConnected) el.animate([0, 1, .75, -.35, .22, -.1, .04, 0].map(v => ({ transform: "skewX(" + f(v * A) + "deg)" })), { duration: d, easing: "ease-in-out", composite: "add" }); }, delay);
+      });
       const Z = SET.zoom || 1, w = innerWidth / Z, h = innerHeight / Z, n = 3 + Math.floor(Math.random() * 5);
       for (let k = 0; k < n; k++) setTimeout(() => {
         if (decoLayer !== layer) return;
@@ -4951,6 +5229,7 @@
   // Nouveautés de chaque version de la page (affichées dans le message « mise à jour »). Une entrée par publication.
   const NOUVEAUTES = [
     { v: "2026.12.11.7", l: ["🌿 Nouveau thème Nature (paysage canadien, vent, icônes)", "🫧 Nouvelle bulle Nature", "🎣 Un petit pêcheur en barque sur le lac : 6 espèces de poissons (et parfois une vieille botte), compteur de prises", "🐟 De petits poissons qui sautent hors de l'eau sur le lac", "⏱️ Message de mise à jour plus lisible"] },
+    { v: "2026.12.12.1", l: ["🎣 La pêche devient un jeu : quand le bouchon bouge et que « ! » apparaît, cliquez sur la barque pour attraper le poisson", "🔴 Bouchon plus gros, et parfois rien ne mord", "🦆 Des canards qui traversent le lac et des bernaches du Canada qui volent en V dans le ciel", "🌗 Le paysage passe du jour au coucher de soleil, au crépuscule, à la nuit étoilée avec la lune, puis à l'aube", "🌲 Les arbres du premier plan bougent chacun à leur rythme avec le vent", "🏮 La nuit, la lanterne du pêcheur s'allume et éclaire la barque et le lac"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
