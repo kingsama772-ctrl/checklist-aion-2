@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.12.1">
+<meta name="aion2-version" content="2026.12.12.2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -786,6 +786,12 @@
   .deco-layer .nt-bg svg.nt-watersvg { position: absolute; inset: 0; pointer-events: none; }
   .deco-layer .nt-halo { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 50%; will-change: transform, opacity; visibility: hidden;
     background: radial-gradient(circle, rgba(255,236,170,.95) 0, rgba(255,205,120,.55) 6%, rgba(255,180,90,.28) 18%, rgba(255,160,70,.12) 34%, rgba(255,150,60,.04) 52%, rgba(255,150,60,0) 70%); }
+  .deco-layer .nt-ffbox { position: absolute; inset: 0; pointer-events: none; }
+  .deco-layer .nt-ff { position: absolute; border-radius: 50%; background: radial-gradient(circle, #fbffd0 0, #e8ff7a 30%, rgba(200,255,90,.35) 55%, rgba(180,255,80,0) 72%);
+    animation-name: nt-ff-move, nt-ff-blink; animation-timing-function: ease-in-out, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: alternate, normal; will-change: transform, opacity; }
+  @keyframes nt-ff-move { 0% { transform: translate(0, 0); } 50% { transform: translate(var(--dx), var(--dy)); } 100% { transform: translate(var(--dx2), var(--dy2)); } }
+  @keyframes nt-ff-blink { 0%, 100% { opacity: .05; } 35% { opacity: .1; } 50% { opacity: 1; } 62% { opacity: .85; } 78% { opacity: .1; } }
+  .deco-layer .nt-pool { border-radius: 50%; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,196,120,.34) 0, rgba(255,180,100,.2) 28%, rgba(255,165,85,.08) 55%, rgba(255,160,80,0) 75%); }
   .deco-layer .nt-halo-ref { border-radius: 50%; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,205,120,.45) 0, rgba(255,180,90,.18) 35%, rgba(255,160,70,0) 70%); }
   .deco-layer .nt-bg svg.nt-boatsvg { position: absolute; left: 0; top: 0; width: auto; height: auto; overflow: visible; pointer-events: none; will-change: transform; filter: brightness(.86); }
   .deco-layer .nt-front, .deco-layer .nt-shore { transform-box: view-box; }
@@ -3184,7 +3190,8 @@
 
     bgEl.insertBefore(box, null);
     const halo = document.createElement("div"); halo.className = "nt-halo"; bgEl.appendChild(halo);
-    const haloR = document.createElement("div"); haloR.className = "nt-halo nt-halo-ref"; bgEl.appendChild(haloR);   // son reflet qui tremble sur l'eau   // lumière de la lanterne, de plus en plus forte avec la nuit
+    const haloR = document.createElement("div"); haloR.className = "nt-halo nt-halo-ref"; bgEl.appendChild(haloR);
+    const pool = document.createElement("div"); pool.className = "nt-halo nt-pool"; bgEl.insertBefore(pool, box);   // grande lumière douce autour de toute la barque, sur l'eau   // son reflet qui tremble sur l'eau   // lumière de la lanterne, de plus en plus forte avec la nuit
     const $ = c => box.querySelector(c);
     let rv = ""; for (let k = 0; k < 13; k++) { const u = -56 + k * 9.6; rv += '<circle cx="' + u.toFixed(1) + '" cy="' + (-10.2 + Math.abs(u) * .02 - (u > 0 ? u * .025 : 0)).toFixed(2) + '" r=".35"/>'; } $(".nb-rivets").innerHTML = rv;
     const water = $(".nb-water"), foam = $(".nb-foam"), bowW = $(".nb-bow");
@@ -3208,7 +3215,7 @@
     };
     fit(); addEventListener("resize", fit);
     let x = lo + Math.random() * (hi - lo), dir = Math.random() < .5 ? -1 : 1, x0 = x, target = x, inBucket = 0;
-    let st = "row", T = 0, rodA = 172, phase = 0, lastNow = performance.now(), wait = 0, rowDur = 1;
+    let face = 0, st = "row", T = 0, rodA = 172, phase = 0, lastNow = performance.now(), wait = 0, rowDur = 1;
     const SHO = [9, -38], PIV = [17, -26], ROD = 66, OL = [-2, -17], BOBX = 118;
     // prochain arrêt : la barque reste sur le lac libre ET le bouchon, lancé devant elle, tombe dans l'eau libre
     const bobOk = (n, d) => { const b = n + d * BOBX * SC; return b >= bLo && b <= bHi; };
@@ -3439,6 +3446,15 @@
         if (c > .02 && c < .1 && now - lastStroke > 700 && u < .97) { lastStroke = now; const bl = -2 + Math.cos(168 * d2r) * 52; ripple(bl, false); splash(bl); }
         if (u >= 1) { x = target; go("cast"); }
         rodA = 172;
+      } else if (st === "turn") {   // demi-tour : il rame d'un seul côté et la barque pivote sur place (vue de profil, elle s'affine puis se retourne)
+        rowing = true;
+        const u = Math.min(1, T / 3.2), e = ease(u);
+        face = -dir * Math.cos(Math.PI * e);
+        const th0 = (phase % 1) * Math.PI * 2; phase += dt * .62 * (Math.sin(th0) > 0 ? .75 : 1.4);
+        const th = (phase % 1) * Math.PI * 2; oarA = 150 + Math.cos(th) * 18; oarDip = Math.sin(th) * 6; lean = Math.cos(th) * 2.6;
+        if (Math.random() < dt * 1.6) ripple(-30 + Math.random() * 60, false);
+        rodA = 172;
+        if (u >= 1) { face = dir; phase = 0; go("row"); }
       } else if (st === "cast") {   // il lève la canne puis lance : le bouchon vole jusqu'à l'eau
         const u = Math.min(1, T / 1.8);
         rodA = u < .45 ? 172 + (222 - 172) * ease(u / .45) : 222 + (322 - 222) * ease((u - .45) / .55);
@@ -3475,7 +3491,7 @@
       } else if (st === "stow") {
         const sf = stowFrom;   // il range sa canne et reprend les avirons
         const u = Math.min(1, T / 1.5); rodA = sf - (sf - 172) * ease(u);   // repasse par le haut (canne levée), jamais dans la barque ni dans l'eau
-        if (u >= 1) { rodA = 172; stowFrom = 338; newTarget(); go("row"); }
+        if (u >= 1) { rodA = 172; stowFrom = 338; const od = dir; newTarget(); phase = 0; go(dir !== od ? "turn" : "row"); }
       }
       rodA = ((rodA % 360) + 360) % 360;
       // l'eau réagit : vitesse de la barque → sillage, vague d'étrave ; au repos, petits ronds le long de la coque
@@ -3492,19 +3508,25 @@
       box.style.transform = "translate3d(" + f(ox + (x + VX * SC) * s) + "px," + f(oy + (Y + (VY + bobY) * SC) * s) + "px,0)";
       // la nuit : la barque s'assombrit comme le reste du décor, mais la lanterne l'éclaire et fait un halo qui suit la barque
       { const nightL = bgEl._night || 0;
-        const fl = "brightness(" + (.86 * (1 - (bgEl._nightDark || 0)) + .3 * nightL).toFixed(2) + ")";
+        const fl = "brightness(" + (.86 * (1 - (bgEl._nightDark || 0)) + .42 * nightL).toFixed(3) + ")";
         if (fl !== lastFl) { box.style.filter = lastFl = fl; }   // ne change que quand la lumière change vraiment
-        if (nightL < .004) { if (haloOn) { halo.style.visibility = haloR.style.visibility = "hidden"; haloOn = false; } }
+        if (nightL < .004) { if (haloOn) { halo.style.visibility = haloR.style.visibility = pool.style.visibility = "hidden"; haloOn = false; } }
         else {
-          const HS = 240 * SC * s, RW = 70 * SC * s, RH = 150 * SC * s, lx = x - 54 * dir * SC, ly = Y + (-40 + bobY) * SC, ry = Y + 46 * SC;
-          if (!haloOn) { halo.style.visibility = haloR.style.visibility = "visible"; haloOn = true; }
-          if (HS !== lastHS) { lastHS = HS; halo.style.width = halo.style.height = f(HS) + "px"; haloR.style.width = f(RW) + "px"; haloR.style.height = f(RH) + "px"; }
+          const HS = 240 * SC * s, RW = 70 * SC * s, RH = 150 * SC * s, lx = x - 54 * (face || dir) * SC, ly = Y + (-40 + bobY) * SC, ry = Y + 46 * SC;
+          if (!haloOn) { halo.style.visibility = haloR.style.visibility = pool.style.visibility = "visible"; haloOn = true; }
+          const PW = 560 * SC * s, PH2 = 260 * SC * s;
+          if (HS !== lastHS) { lastHS = HS; halo.style.width = halo.style.height = f(HS) + "px"; haloR.style.width = f(RW) + "px"; haloR.style.height = f(RH) + "px"; pool.style.width = f(PW) + "px"; pool.style.height = f(PH2) + "px"; }
+          const px = x - 20 * (face || dir) * SC, py = Y + (-14 + bobY * .5) * SC;   // centrée un peu vers la lanterne, au niveau de l'eau
+          pool.style.transform = "translate3d(" + f(ox + px * s - PW / 2) + "px," + f(oy + py * s - PH2 / 2) + "px,0)";
+          pool.style.opacity = (nightL * (.95 + Math.sin(now / 520) * .03 + Math.sin(now / 331) * .02)).toFixed(3);
           halo.style.transform = "translate3d(" + f(ox + lx * s - HS / 2) + "px," + f(oy + ly * s - HS / 2) + "px,0)";
-          halo.style.opacity = (nightL * (.9 + Math.sin(now / 230) * .06 + Math.sin(now / 97) * .04)).toFixed(3);
+          halo.style.opacity = (nightL * (.94 + Math.sin(now / 460) * .04 + Math.sin(now / 287) * .02)).toFixed(3);
           haloR.style.transform = "translate3d(" + f(ox + lx * s - RW / 2) + "px," + f(oy + ry * s - RH / 2) + "px,0) scaleX(" + (1 + Math.sin(now / 180) * .08).toFixed(3) + ")";
-          haloR.style.opacity = (nightL * (.75 + Math.sin(now / 140) * .1)).toFixed(3);
+          haloR.style.opacity = (nightL * (.78 + Math.sin(now / 380) * .06)).toFixed(3);
         } }
-      dirG.setAttribute("transform", "scale(" + dir + " 1) rotate(" + f(tilt) + ")");
+      if (st !== "turn") face = dir;
+      const fw = Math.sign(face || dir) * Math.max(.1, Math.abs(face));   // largeur apparente pendant le demi-tour
+      dirG.setAttribute("transform", "scale(" + fw.toFixed(3) + " 1) rotate(" + f(tilt) + ")");
       body.setAttribute("transform", "rotate(" + f(lean) + " 8 -16)");
       const sh = [SHO[0] + lean * .5, SHO[1] + Math.abs(lean) * .1];
       let hp;
@@ -3630,8 +3652,10 @@
     g += '<rect y="' + (SH - 40) + '" width="' + W + '" height="70" fill="url(#nt-mist)"/>';
     // lac avec le reflet du ciel, des montagnes et de la forêt
     g += '<rect y="' + SH + '" width="' + W + '" height="' + (H - SH) + '" fill="url(#nt-lake)"/>';
-    g += '<g transform="translate(0 ' + (SH * 2) + ') scale(1 -1)" opacity=".28" filter="url(#nt-blur)">' + '<g>' + shore + '</g></g>';
-    for (let k = 0; k < 26; k++) { const y = SH + 10 + rnd() * (H - SH - 20), x = rnd() * W, w = 40 + rnd() * 160; g += '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="1.5" fill="#f3c08a" opacity="' + f(.06 + rnd() * .14) + '"/>'; }
+    // reflet de la forêt et traînées de lumière : dans leurs propres calques, PAR-DESSUS la couleur du lac qui change (sinon elle les effaçait)
+    const refG = '<g transform="translate(0 ' + (SH * 2) + ') scale(1 -1)" opacity=".32" filter="url(#nt-blur)">' + '<g>' + shore + '</g></g>';
+    let streakG = '';
+    for (let k = 0; k < 26; k++) { const y = SH + 10 + rnd() * (H - SH - 20), x = rnd() * W, w = 40 + rnd() * 160; streakG += '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="1.5" fill="#f3c08a" opacity="' + f(.06 + rnd() * .14) + '"/>'; }
     g += '<g class="nt-boatwrap"></g>';   // barque du pêcheur (dessinée et animée par ntBoat)
     // premier plan : rive rocheuse, grandes épinettes et un érable rouge sur les côtés
     let front = '<path d="M0,900 L0,760 Q120,740 220,790 Q300,820 360,900 Z" fill="#141c14"/><path d="M1600,900 L1600,740 Q1480,730 1380,780 Q1300,820 1250,900 Z" fill="#141c14"/>';
@@ -3688,9 +3712,12 @@
       for (const k in PH) {
         const c = PH[k].sky;
         const sk = mkSvg("nt-cy-sky", '<defs><linearGradient id="nt-cs-' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".45" stop-color="' + c[1] + '"/><stop offset=".8" stop-color="' + c[2] + '"/><stop offset="1" stop-color="' + c[3] + '"/></linearGradient></defs><rect width="' + W + '" height="' + (SH + 4) + '" fill="url(#nt-cs-' + k + ')"/>');
-        const lk = mkSvg("nt-cy-lake", '<defs><linearGradient id="nt-cl-' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + PH[k].lake + '" stop-opacity=".75"/><stop offset=".18" stop-color="' + PH[k].lake + '" stop-opacity=".22"/><stop offset=".6" stop-color="' + PH[k].lake + '" stop-opacity=".06"/><stop offset="1" stop-color="' + PH[k].lake + '" stop-opacity="0"/></linearGradient></defs><rect y="' + SH + '" width="' + W + '" height="' + (H - SH) + '" fill="url(#nt-cl-' + k + ')"/>');
+        const lk = mkSvg("nt-cy-lake", '<defs><linearGradient id="nt-cl-' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + PH[k].lake + '" stop-opacity=".5"/><stop offset=".18" stop-color="' + PH[k].lake + '" stop-opacity=".18"/><stop offset=".6" stop-color="' + PH[k].lake + '" stop-opacity=".06"/><stop offset="1" stop-color="' + PH[k].lake + '" stop-opacity="0"/></linearGradient></defs><rect y="' + SH + '" width="' + W + '" height="' + (H - SH) + '" fill="url(#nt-cl-' + k + ')"/>');
         bg.insertBefore(sk, main); bg.insertBefore(lk, main.nextSibling); L[k] = { sk, lk };
       }
+      let lastLk = main; for (let e = main.nextElementSibling; e && e.classList && e.classList.contains("nt-cy-lake"); e = e.nextElementSibling) lastLk = e;
+      const lref = mkSvg("nt-cy-lref", refG), lstreak = mkSvg("nt-cy-streak", streakG);
+      lastLk.after(lref, lstreak);
       // étoiles (fixes), soleil et lune (petites images qui se déplacent)
       let st = "", sd3 = 7; const r3 = () => { sd3 = (sd3 * 16807) % 2147483647; return (sd3 - 1) / 2147483646; };
       for (let k = 0; k < 140; k++) { const x = r3() * W, y = r3() * 520, r = .5 + r3() * r3() * 1.6; st += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '" fill="#fff" opacity="' + f(.35 + r3() * .65) + '"/>'; }
@@ -3703,18 +3730,18 @@
       const ovN = document.createElement("div"), ovD = document.createElement("div"), ovW = document.createElement("div");
       ovN.className = "nt-ov nt-ov-night"; ovD.className = "nt-ov nt-ov-day"; ovW.className = "nt-ov nt-ov-warm";
       bg.append(ovD, ovW, ovN);
-      bg.append(...bg.querySelectorAll(".nt-halo-ref, .nt-boatsvg, .nt-halo:not(.nt-halo-ref)"));   // la barque et sa lumière passent au-dessus du voile de nuit (elles gèrent leur propre obscurité)
+      bg.append(...bg.querySelectorAll(".nt-pool, .nt-halo-ref, .nt-boatsvg, .nt-halo:not(.nt-halo-ref):not(.nt-pool)"));   // la barque et sa lumière passent au-dessus du voile de nuit (elles gèrent leur propre obscurité)
       // états clés : phase, soleil (x, y, éclat), lune, étoiles, voiles (nuit, jour, chaud)
       // chaque passage (jour → coucher → crépuscule → nuit → aube → jour) dure au moins une demi-minute, jamais d'un coup
       const K = [
         { t: 0,   p: "day",    sun: [0, 0, .6],  moon: 0,  star: 0,   n: 0,   d: .10, w: 0 },
         { t: .24, p: "day",    sun: [0, 0, .6],  moon: 0,  star: 0,   n: 0,   d: .10, w: 0 },
         { t: .34, p: "sunset", sun: [0, 0, 1],   moon: 0,  star: 0,   n: .05, d: .02, w: .10 },
-        { t: .44, p: "dusk",   sun: [0, 0, .6],  moon: .5, star: .15, n: .16, d: 0,   w: .04 },
-        { t: .54, p: "night",  sun: [0, 0, 0],   moon: 1,  star: .7,  n: .35, d: 0,   w: 0 },
-        { t: .62, p: "night",  sun: [0, 0, 0],   moon: 1,  star: 1,   n: .45, d: 0,   w: 0 },
-        { t: .74, p: "night",  sun: [0, 0, .2],  moon: 1,  star: 1,   n: .42, d: 0,   w: 0 },
-        { t: .86, p: "dawn",   sun: [0, 0, .8],  moon: .2, star: .2,  n: .14, d: .03, w: .07 },
+        { t: .44, p: "dusk",   sun: [0, 0, .6],  moon: .5, star: .15, n: .2,  d: 0,   w: .04 },
+        { t: .54, p: "night",  sun: [0, 0, 0],   moon: 1,  star: .7,  n: .48, d: 0,   w: 0 },
+        { t: .62, p: "night",  sun: [0, 0, 0],   moon: 1,  star: 1,   n: .62, d: 0,   w: 0 },
+        { t: .74, p: "night",  sun: [0, 0, .2],  moon: 1,  star: 1,   n: .58, d: 0,   w: 0 },
+        { t: .86, p: "dawn",   sun: [0, 0, .8],  moon: .2, star: .2,  n: .16, d: .03, w: .07 },
         { t: 1,   p: "day",    sun: [0, 0, .6],  moon: 0,  star: 0,   n: 0,   d: .10, w: 0 },
       ];
       const lin = (a, b, u) => a + (b - a) * u;
@@ -3725,11 +3752,25 @@
       };
       let s = 1, ox = 0, oy = 0;
       const fit = () => { const w = bg.clientWidth || innerWidth, h = bg.clientHeight || innerHeight; s = Math.max(w / W, h / H); ox = (w - W * s) / 2; oy = h - H * s; sun.style.width = sun.style.height = f(520 * s) + "px"; moon.style.width = moon.style.height = f(120 * s) + "px"; };
-      fit(); addEventListener("resize", fit);
+      // lucioles : de toutes petites lumières près de la rive du fond, visibles seulement la nuit
+      // (animées par la carte graphique : elles flottent et clignotent chacune à leur rythme, sans calcul à chaque image)
+      const ffBox = document.createElement("div"); ffBox.className = "nt-ffbox"; ffBox.style.display = "none"; bg.appendChild(ffBox);
+      const FF = [];
+      for (let q = 0; q < 34; q++) {
+        const e = document.createElement("i"); e.className = "nt-ff";
+        const fx = 480 + Math.random() * 650, fy = 548 + Math.random() * 112, sz = .6 + Math.random() * .7;
+        e.style.setProperty("--dx", ((Math.random() - .5) * 46).toFixed(0) + "px"); e.style.setProperty("--dy", ((Math.random() - .5) * 26).toFixed(0) + "px");
+        e.style.setProperty("--dx2", ((Math.random() - .5) * 46).toFixed(0) + "px"); e.style.setProperty("--dy2", ((Math.random() - .5) * 26).toFixed(0) + "px");
+        e.style.animationDuration = (9 + Math.random() * 9).toFixed(1) + "s, " + (2.2 + Math.random() * 3.6).toFixed(1) + "s";
+        e.style.animationDelay = (-Math.random() * 18).toFixed(1) + "s, " + (-Math.random() * 6).toFixed(1) + "s";
+        ffBox.appendChild(e); FF.push({ e, fx, fy, sz });
+      }
+      const fitFF = () => FF.forEach(o => { const z = Math.max(2, 5 * o.sz * s); Object.assign(o.e.style, { left: (ox + o.fx * s - z / 2).toFixed(1) + "px", top: (oy + o.fy * s - z / 2).toFixed(1) + "px", width: z.toFixed(1) + "px", height: z.toFixed(1) + "px" }); });
+      fit(); fitFF(); addEventListener("resize", fit); addEventListener("resize", fitFF);
       const place = (el, x, y, half) => { el.style.transform = "translate3d(" + f(ox + (x - half) * s) + "px," + f(oy + (y - half) * s) + "px,0)"; };
       let lastFast = 0, curA = "", curB = "";
       const apply = now => {
-        if (decoLayer !== layer || !bg.isConnected) { removeEventListener("resize", fit); return; }
+        if (decoLayer !== layer || !bg.isConnected) { removeEventListener("resize", fit); removeEventListener("resize", fitFF); return; }
         requestAnimationFrame(apply);
         const t = (Date.now() % CYCLE) / CYCLE; let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++;
         const A = K[i], B = K[i + 1], u = (t - A.t) / (B.t - A.t || 1);   // progression régulière (sans ralentir ni accélérer à chaque étape)
@@ -3739,6 +3780,7 @@
         for (const w of ["sk", "lk"]) {
           const a = L[A.p][w], b = L[B.p][w];
           if (a === b) { a.style.opacity = 1; continue; }
+          if (w === "lk") { a.style.opacity = (1 - u).toFixed(3); b.style.opacity = u.toFixed(3); continue; }   // teintes du lac (transparentes) : fondu croisé, sinon deux teintes s'additionnaient d'un coup
           if (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) { a.style.opacity = 1; b.style.opacity = u.toFixed(3); }
           else { b.style.opacity = 1; a.style.opacity = (1 - u).toFixed(3); }
         }
@@ -3747,12 +3789,16 @@
         const ps = Math.min(1, Math.max(0, ((t - .80 + 1) % 1) / .60)), pm = Math.min(1, Math.max(0, (t - .41) / .40));   // lever du soleil vers .80, coucher vers .40 ; la lune entre les deux
         const [sx, sy] = arc(ps), se = smooth(k => k.sun[2], i, u);
         const op = (el, v) => { el.style.opacity = v.toFixed(3); el.style.visibility = v < .004 ? "hidden" : "visible"; };   // invisible = pas dessiné du tout
-        place(sun, sx, sy, 260); op(sun, Math.min(1, se * 1.4));
+        const env = p => Math.min(1, p / .06, (1 - p) / .06);   // s'efface aux deux bouts du trajet (sinon il sautait d'un côté à l'autre)
+        place(sun, sx, sy, 260); op(sun, Math.min(1, se * 1.4) * Math.max(0, env(ps)));
         const [mx, my] = arc(pm);
-        place(moon, mx, my, 60); op(moon, smooth(k => k.moon, i, u));
+        place(moon, mx, my, 60); op(moon, smooth(k => k.moon, i, u) * Math.max(0, env(pm)));
         op(stars, smooth(k => k.star, i, u));
-        const nv = smooth(k => k.n, i, u); bg._nightDark = nv; bg._night = Math.min(1, Math.max(0, (nv - .08) / .37));
-        op(ovN, nv); op(ovD, smooth(k => k.d, i, u)); op(ovW, smooth(k => k.w, i, u));
+        const nv = smooth(k => k.n, i, u); bg._nightDark = nv; bg._night = Math.min(1, Math.max(0, (nv - .08) / .44));
+        op(ovN, nv);
+        { const v = Math.max(0, (bg._night - .35) / .65); const sv = v.toFixed(2); if (sv !== ffBox._o) { ffBox._o = sv; ffBox.style.opacity = sv; ffBox.style.display = v < .01 ? "none" : ""; } }   // lucioles : seulement quand il fait bien nuit
+        op(lstreak, Math.min(1, (.35 + smooth(k => k.w, i, u) * 7)) * (1 - bg._night * .85));
+        { const v = (1 - bg._night * .35).toFixed(2); if (v !== lref._o) lref.style.opacity = lref._o = v; } op(ovD, smooth(k => k.d, i, u)); op(ovW, smooth(k => k.w, i, u));
       };
       requestAnimationFrame(apply);
     }
@@ -5230,6 +5276,7 @@
   const NOUVEAUTES = [
     { v: "2026.12.11.7", l: ["🌿 Nouveau thème Nature (paysage canadien, vent, icônes)", "🫧 Nouvelle bulle Nature", "🎣 Un petit pêcheur en barque sur le lac : 6 espèces de poissons (et parfois une vieille botte), compteur de prises", "🐟 De petits poissons qui sautent hors de l'eau sur le lac", "⏱️ Message de mise à jour plus lisible"] },
     { v: "2026.12.12.1", l: ["🎣 La pêche devient un jeu : quand le bouchon bouge et que « ! » apparaît, cliquez sur la barque pour attraper le poisson", "🔴 Bouchon plus gros, et parfois rien ne mord", "🦆 Des canards qui traversent le lac et des bernaches du Canada qui volent en V dans le ciel", "🌗 Le paysage passe du jour au coucher de soleil, au crépuscule, à la nuit étoilée avec la lune, puis à l'aube", "🌲 Les arbres du premier plan bougent chacun à leur rythme avec le vent", "🏮 La nuit, la lanterne du pêcheur s'allume et éclaire la barque et le lac"] },
+    { v: "2026.12.12.2", l: ["✨ De petites lucioles près de la rive la nuit", "🌙 Nuit plus sombre, avec une lumière douce autour de la barque", "💧 Reflets du lac corrigés : la forêt se reflète à toute heure", "🚣 La barque fait demi-tour naturellement", "🌅 Lumière plus douce : plus de changements brusques de couleur"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
