@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.12.2">
+<meta name="aion2-version" content="2026.12.12.3">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -5277,6 +5277,7 @@
     { v: "2026.12.11.7", l: ["🌿 Nouveau thème Nature (paysage canadien, vent, icônes)", "🫧 Nouvelle bulle Nature", "🎣 Un petit pêcheur en barque sur le lac : 6 espèces de poissons (et parfois une vieille botte), compteur de prises", "🐟 De petits poissons qui sautent hors de l'eau sur le lac", "⏱️ Message de mise à jour plus lisible"] },
     { v: "2026.12.12.1", l: ["🎣 La pêche devient un jeu : quand le bouchon bouge et que « ! » apparaît, cliquez sur la barque pour attraper le poisson", "🔴 Bouchon plus gros, et parfois rien ne mord", "🦆 Des canards qui traversent le lac et des bernaches du Canada qui volent en V dans le ciel", "🌗 Le paysage passe du jour au coucher de soleil, au crépuscule, à la nuit étoilée avec la lune, puis à l'aube", "🌲 Les arbres du premier plan bougent chacun à leur rythme avec le vent", "🏮 La nuit, la lanterne du pêcheur s'allume et éclaire la barque et le lac"] },
     { v: "2026.12.12.2", l: ["✨ De petites lucioles près de la rive la nuit", "🌙 Nuit plus sombre, avec une lumière douce autour de la barque", "💧 Reflets du lac corrigés : la forêt se reflète à toute heure", "🚣 La barque fait demi-tour naturellement", "🌅 Lumière plus douce : plus de changements brusques de couleur"] },
+    { v: "2026.12.12.3", l: ["⏱️ Le message de mise à jour attend que vous reveniez sur l'application pour s'afficher"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -5291,6 +5292,7 @@
   }
   // Message « mise à jour » : le temps ne compte qu'une fois la fenêtre visible et le message affiché ; un clic le ferme
   function showMajOk(t, apercu) {
+    const apercuEnApp = !apercu && navigator.userAgent.includes("Electron");   // vraie application PC : on exige qu'elle soit au premier plan
     const lines = nouveautes(apercu);
     if (lines.length) { const ul = document.createElement("ul"); ul.className = "mk-l"; lines.forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); }); t.appendChild(ul); }
     const dur = Math.min(15000, 6000 + 2000 * lines.length);
@@ -5304,8 +5306,16 @@
       const i = bar.firstChild; i.style.transitionDuration = dur + "ms"; i.style.width = "0%";
       timer = setTimeout(bye, dur);
     }));
-    if (document.visibilityState === "visible") setTimeout(go, 400);
-    else { const f = () => { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", f); setTimeout(go, 400); } }; document.addEventListener("visibilitychange", f); }
+    // le compte à rebours ne démarre que quand vous regardez vraiment l'application : fenêtre visible ET active (au premier plan)
+    // (dans l'atelier / un aperçu, où la page n'a jamais le focus, on se contente de « visible »)
+    const vue = () => document.visibilityState === "visible" && (document.hasFocus() || !apercuEnApp);
+    const attendre = () => {
+      if (done) return;
+      if (vue()) { removeEventListener("focus", attendre); document.removeEventListener("visibilitychange", attendre); clearInterval(tk); setTimeout(go, 400); }
+    };
+    const tk = setInterval(attendre, 700);
+    addEventListener("focus", attendre); document.addEventListener("visibilitychange", attendre);
+    attendre();
   }
   window.aion2NouvApercu = () => { const old = document.getElementById("majbar"); if (old) old.remove(); const t = document.createElement("div"); t.id = "majbar"; t.className = "majok"; t.setAttribute("role", "status"); t.innerHTML = '<span class="mk-t">✅ Checklist Aion 2 mise à jour</span>'; document.body.appendChild(t); showMajOk(t, true); };
   window.aion2Maj = (type, v) => {
