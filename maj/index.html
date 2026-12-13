@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.13.2">
+<meta name="aion2-version" content="2026.12.13.3">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -739,6 +739,9 @@
   /* Décor Médiéval : duel nain contre gobelin, dragon */
   .md-ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(9vh / var(--zf, 1)); min-height: 46px; background: linear-gradient(180deg, rgba(90,60,30,0), rgba(90,60,30,.35) 30%, rgba(60,38,18,.6)); border-top: 1px dashed rgba(232,195,114,.15); }
   .md-mtn { position: absolute; left: 0; bottom: 0; display: block; pointer-events: none; }
+  .md-clouds { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .md-cloud { position: absolute; left: 0; top: 0; will-change: transform; }
+  .md-cloud img { display: block; }
   .md-eagle { position: absolute; left: 0; top: 0; pointer-events: none; }
   .md-eagle svg { width: 100%; height: 100%; overflow: visible; display: block; }
   .md-eagle .wg { transform-box: view-box; transform-origin: 30px 12px; }
@@ -3883,6 +3886,48 @@
     const mtn = document.createElementNS("http://www.w3.org/2000/svg", "svg"); mtn.setAttribute("class", "md-mtn");
     layer.insertBefore(mtn, layer.firstChild);
     decoSky(layer, "md-sky");
+    // Nuages qui dérivent lentement de gauche à droite, en trois plans (loin : fins voiles roses ; milieu et près : nuages gonflés,
+    // dessous doré par le couchant, dessus violet). Bords cotonneux (turbulence), un seul calcul par nuage, puis simple glissement.
+    const clouds = document.createElement("div"); clouds.className = "md-clouds"; layer.insertBefore(clouds, mtn);
+    let cloudN = 0;
+    const CLOUD_PLANS = [
+      { n: 3, y: [.04, .22], w: [180, 320], h: [.10, .16], sp: 6, op: .55, top: "#8a5a7a", bot: "#ffb48a", wisp: true },
+      { n: 3, y: [.2, .38], w: [200, 320], h: [.42, .58], sp: 10, op: .85, top: "#6a4868", bot: "#ff9e6a" },
+      { n: 2, y: [.32, .46], w: [260, 400], h: [.40, .52], sp: 16, op: .92, top: "#5a3c5c", bot: "#f39060" }];
+    function cloudSVG(P, cw, ch) {
+      const id = "mdc" + (++cloudN), R = (a, b) => a + Math.random() * (b - a), f = n => n.toFixed(1);
+      let puffs = "", lit = "";
+      if (P.wisp) {                       // voiles étirés en hauteur
+        for (let k = 0; k < 7; k++) { const x = R(.1, .9) * cw, y = R(.35, .7) * ch, rx = R(.18, .38) * cw, ry = R(.12, .25) * ch; puffs += '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx="' + f(rx) + '" ry="' + f(ry) + '"/>'; }
+      } else {
+        const base = ch * .86;
+        const row = (n, y0, rmin, rmax, spread) => { for (let k = 0; k < n; k++) { const t = n > 1 ? k / (n - 1) : .5, x = cw * (.5 + (t - .5) * spread) + R(-6, 6), r = ch * R(rmin, rmax) * (.75 + .25 * Math.sin(t * Math.PI));
+          puffs += '<circle cx="' + f(x) + '" cy="' + f(y0 - r * .5 + R(-3, 3)) + '" r="' + f(r) + '"/>'; } };
+        puffs += '<path d="M' + f(cw * .06) + ' ' + f(base) + ' Q' + f(cw * .5) + ' ' + f(base + ch * .08) + ' ' + f(cw * .94) + ' ' + f(base) + ' L' + f(cw * .8) + ' ' + f(base - ch * .2) + ' L' + f(cw * .2) + ' ' + f(base - ch * .2) + 'Z"/>';
+        row(6 + Math.floor(R(0, 3)), base, .18, .26, .86); row(3 + Math.floor(R(0, 3)), base - ch * .22, .22, .32, .56); if (Math.random() < .7) row(1 + Math.floor(R(0, 2)), base - ch * .45, .2, .28, .26);
+        for (let k = 0; k < 3; k++) lit += '<circle cx="' + f(cw * R(.55, .85)) + '" cy="' + f(base - ch * R(.15, .35)) + '" r="' + f(ch * R(.12, .2)) + '"/>';
+      }
+      const pad = Math.round(P.wisp ? Math.max(30, cw * .3) : 34);   // marge pour que les bords cotonneux ne soient jamais coupés
+      return '<svg viewBox="' + (-pad) + ' -30 ' + (cw + 2 * pad) + ' ' + (ch + 60) + '" width="' + (cw + 2 * pad) + '" height="' + (ch + 60) + '"><defs>' +
+        '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="' + ch + '" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="' + P.top + '"/><stop offset=".55" stop-color="' + P.top + '" stop-opacity=".9"/><stop offset="1" stop-color="' + P.bot + '"/></linearGradient>' +
+        '<filter id="' + id + 'f" x="-50%" y="-50%" width="200%" height="200%"><feTurbulence type="fractalNoise" baseFrequency="' + (P.wisp ? ".012 .05" : ".035") + '" numOctaves="3" seed="' + Math.floor(R(1, 999)) + '"/>' +
+        '<feDisplacementMap in="SourceGraphic" scale="' + (P.wisp ? 22 : 20) + '"/><feGaussianBlur stdDeviation="' + (P.wisp ? 3 : 1.4) + '"/></filter>' +
+        '<filter id="' + id + 'b"><feGaussianBlur stdDeviation="6"/></filter></defs>' +
+        '<g opacity="' + P.op + '"><g filter="url(#' + id + 'f)" fill="url(#' + id + 'g)">' + puffs + '</g>' +
+        (lit ? '<g filter="url(#' + id + 'b)" fill="#ffc890" opacity=".22">' + lit + '</g>' : "") + '</g></svg>';
+    }
+    // chaque nuage est une image figée : le navigateur ne recalcule pas les filtres pendant le glissement
+    function cloud(P, first) {
+      if (!clouds.isConnected) return;
+      const Zc = SET.zoom || 1, W = innerWidth / Zc, H = innerHeight / Zc, R = (a, b) => a + Math.random() * (b - a);
+      const cw = R(P.w[0], P.w[1]) * Math.min(1.6, Math.max(.7, W / 1280)), ch = cw * R(P.h[0], P.h[1]);
+      const e = document.createElement("div"); e.className = "md-cloud"; const im = new Image(); im.alt = ""; im.decoding = "async"; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(cloudSVG(P, cw, ch).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')); e.appendChild(im); e.style.top = (H * R(P.y[0], P.y[1]) - 30) + "px";
+      clouds.appendChild(e);
+      const pad = P.wisp ? Math.max(30, cw * .3) : 34, x0 = first ? R(-cw * .5, W) - pad : -cw - 2 * pad - 10, x1 = W + 20;
+      e.animate([{ transform: "translateX(" + x0.toFixed(0) + "px)" }, { transform: "translateX(" + x1.toFixed(0) + "px)" }], { duration: (x1 - x0) / P.sp * 1000, easing: "linear" })
+        .onfinish = () => { e.remove(); cloud(P, false); };
+    }
+    CLOUD_PLANS.forEach(P => { for (let k = 0; k < P.n; k++) cloud(P, true); });
     function drawMtn() {
       const Zm = SET.zoom || 1, w = Math.round(innerWidth / Zm), h = Math.round(innerHeight / Zm * .5);
       mtn.setAttribute("viewBox", "0 0 " + w + " " + h); mtn.setAttribute("width", w); mtn.setAttribute("height", h);
@@ -4046,72 +4091,164 @@
       e.animate(frames, { duration: (far ? 22000 : 15000) + Math.random() * 6000, easing: "linear" }).onfinish = () => e.remove();
     }
     setTimeout(eagle, 2500);
-    const SVG_NAIN = `<svg viewBox="0 0 64 64"><defs><linearGradient id="md-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d23a3a"/><stop offset=".55" stop-color="#9f1d1d"/><stop offset="1" stop-color="#5e0e0e"/></linearGradient>
-      <linearGradient id="md-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset=".45" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient>
-      <radialGradient id="md-gob" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#bef264"/><stop offset=".6" stop-color="#84cc16"/><stop offset="1" stop-color="#3f6212"/></radialGradient>
-      <linearGradient id="mdd-leather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a07a44"/><stop offset="1" stop-color="#5a3e1c"/></linearGradient>
-      <radialGradient id="md-skin" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#ffe0b0"/><stop offset=".7" stop-color="#f1c27d"/><stop offset="1" stop-color="#c9925a"/></radialGradient>
-      <linearGradient id="md-beard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#9a3412"/></linearGradient></defs>
-      <g class="legs"><g class="lg1" style="transform-box:view-box;transform-origin:26.5px 48px"><rect x="23" y="48" width="7" height="11" rx="2" fill="#5b3a1e"/><rect x="21" y="57" width="10" height="4" rx="2" fill="#2b1a0c"/></g>
-        <g class="kleg lg2" style="transform-box:view-box;transform-origin:37px 48px"><rect x="34" y="48" width="7" height="11" rx="2" fill="#5b3a1e"/><rect x="33" y="57" width="10" height="4" rx="2" fill="#2b1a0c"/></g></g>
+    const SVG_NAIN = `<svg viewBox="0 0 64 64"><defs>
+      <linearGradient id="mdn-tun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8322c"/><stop offset=".55" stop-color="#8a1f1c"/><stop offset="1" stop-color="#4e0f0e"/></linearGradient>
+      <linearGradient id="mdn-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f5"/><stop offset=".35" stop-color="#a9b3bc"/><stop offset=".7" stop-color="#6b7580"/><stop offset="1" stop-color="#3c434a"/></linearGradient>
+      <linearGradient id="mdn-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4ead2"/><stop offset=".6" stop-color="#d8c49a"/><stop offset="1" stop-color="#8f7a52"/></linearGradient>
+      <radialGradient id="mdn-skin" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#f6c9a0"/><stop offset=".7" stop-color="#d9a074"/><stop offset="1" stop-color="#a8704a"/></radialGradient>
+      <linearGradient id="mdn-beard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8641f"/><stop offset=".5" stop-color="#a84a14"/><stop offset="1" stop-color="#6e2c0a"/></linearGradient>
+      <linearGradient id="mdn-lea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4e26"/><stop offset="1" stop-color="#3e260f"/></linearGradient>
+      <linearGradient id="mdn-pant" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3a2a"/><stop offset="1" stop-color="#2e2318"/></linearGradient>
+      <linearGradient id="mdn-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a2e"/><stop offset=".5" stop-color="#6a4220"/><stop offset="1" stop-color="#3e2610"/></linearGradient>
+      <pattern id="mdn-mail" width="1.6" height="1.3" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.3" fill="#5d666e"/><path d="M0 .65 a.8 .6 0 0 0 1.6 0" fill="none" stroke="#b9c2ca" stroke-width=".35"/></pattern></defs>
+      <g class="legs">
+        <g class="lg1" style="transform-box:view-box;transform-origin:26.5px 48px"><path d="M23 47 h7 l-.4 9 h-6.2Z" fill="#2a2016"/><path d="M22.4 54.5 h8 l.6 3.8 q-.4 2.4 -2.4 2.4 h-6.6 q-1.4 0 -1.4 -1.4Z" fill="#2a1a0c"/><path d="M21 60.2 h10.4" stroke="#140c06" stroke-width="1.1"/><path d="M22.4 55.2 h8" stroke="#5a3a1c" stroke-width=".7"/></g>
+        <g class="kleg lg2" style="transform-box:view-box;transform-origin:37px 48px"><path d="M33.6 47 h7.4 l-.4 9 h-6.6Z" fill="url(#mdn-pant)"/><path d="M34 52 q3.6 .8 6.6 0" stroke="#1e160e" stroke-width=".5" fill="none" opacity=".7"/>
+          <path d="M33.2 54.5 h8.2 l.8 3.6 q2.4 .2 2.4 1.6 q0 1 -1.2 1 h-10.4 q-.8 0 -.8 -.8Z" fill="url(#mdn-lea)"/><path d="M33.2 55.2 h8.2" stroke="#8a5e30" stroke-width=".8"/><path d="M36 56.4 l3 1.2 M36 57.8 l3 -1.2" stroke="#c9a26a" stroke-width=".4"/><path d="M32.4 60.6 h12.4" stroke="#140c06" stroke-width="1.1"/></g></g>
       <g class="body">
-        <rect x="19" y="30" width="26" height="21" rx="7" fill="url(#md-red)"/><rect x="19" y="44" width="26" height="4" fill="#7c4a1a"/><rect x="30" y="44" width="4" height="4" fill="#fbbf24"/>
-        <circle cx="32" cy="22" r="10" fill="url(#md-skin)"/>
-        <path d="M22 24 C22 40 42 40 42 24 C38 30 26 30 22 24Z" fill="url(#md-beard)"/>
-        <path d="M27 31 C29 36 35 36 37 31" fill="none" stroke="#9a3412" stroke-width="1.2"/>
-        <circle cx="28.5" cy="21" r="1.4" fill="#1c1917"/><circle cx="35.5" cy="21" r="1.4" fill="#1c1917"/>
-        <path d="M21 18 C21 8 43 8 43 18Z" fill="url(#md-steel)" stroke="#64748b"/><rect x="20" y="16.5" width="24" height="3" rx="1.5" fill="#cbd5e1"/><path d="M24 14 Q28 10 33 10" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/><circle cx="29" cy="20.5" r=".45" fill="#fff"/><circle cx="36" cy="20.5" r=".45" fill="#fff"/>
-        <path d="M21 13 C15 11 14 5 16 2 C17 7 19 9 23 10Z" fill="#f5f5f4"/><path d="M43 13 C49 11 50 5 48 2 C47 7 45 9 41 10Z" fill="#f5f5f4"/>
+        <path d="M18.6 33 q-1.4 8 -.6 16 h27 q.8 -8 -.6 -16 q-6 -3.4 -12.8 -3.4 q-7 0 -13 3.4Z" fill="url(#mdn-mail)"/>
+        <path d="M19.6 31.6 q6.2 -2.8 12.4 -2.8 q6.4 0 12.4 2.8 l.4 13 h-25.6Z" fill="url(#mdn-tun)"/>
+        <path d="M24 32 v12 M40 32 v12" stroke="#3e0b0a" stroke-width=".5" opacity=".6"/><path d="M19.6 31.6 q6.2 -2.8 12.4 -2.8 q6.4 0 12.4 2.8" stroke="#d24a40" stroke-width=".6" fill="none" opacity=".6"/>
+        <path d="M18.4 47.4 q7 1.6 13.6 1.6 q6.6 0 13.6 -1.6 l.2 1.8 h-27.6Z" fill="#4a535a"/>
+        <rect x="18.8" y="42.4" width="26.6" height="4.6" rx="1" fill="url(#mdn-lea)"/><path d="M18.8 43.2 h26.6" stroke="#9a6a38" stroke-width=".4"/>
+        <rect x="29.4" y="41.8" width="5.4" height="5.8" rx="1" fill="none" stroke="#c9a24a" stroke-width="1.1"/><path d="M32 42.6 v4.2" stroke="#c9a24a" stroke-width=".8"/>
+        <path d="M20.6 45.8 h4.4 v4.6 q-2.2 1.2 -4.4 0Z" fill="#5a3818"/><path d="M20.6 47 h4.4" stroke="#3a220c" stroke-width=".5"/>
+        <path d="M17 33.2 q-2 2.4 -1.6 6.6 l2.4 6.4 q1.6 1 3 0 l-.4 -11Z" fill="url(#mdn-mail)"/><circle cx="19.4" cy="46.6" r="2.4" fill="url(#mdn-skin)"/><path d="M17.4 45.6 q2 -.8 4 0" stroke="#8a5432" stroke-width=".5" fill="none"/>
+        <path d="M21.4 22 q-1.8 10 1 16.6 q4.2 5.6 9.6 5.6 q5.4 0 9.6 -5.6 q2.8 -6.6 1 -16.6Z" fill="url(#mdn-beard)"/>
+        <path d="M24 26 q.4 7 3 13 M27 27 q0 8 2 15 M30.4 28 q-.2 8 .8 15.6 M33.6 28 q.4 8 -.4 15.4 M37 27 q0 8 -2 15 M40 26 q-.4 7 -3 13" stroke="#5e2408" stroke-width=".45" fill="none" opacity=".75"/>
+        <path d="M25.6 26.4 q.4 6 2.6 11 M35.6 27 q.2 6 -1.6 11" stroke="#e48a3c" stroke-width=".4" fill="none" opacity=".6"/>
+        <path d="M26.4 38 q-.6 5 .6 8.4 l1.6 -.2 q-1 -4 -.2 -8.2Z M37.6 38 q.6 5 -.6 8.4 l-1.6 -.2 q1 -4 .2 -8.2Z" fill="#8a3a10"/><rect x="25.8" y="42.4" width="3" height="1.6" rx=".5" fill="#c9a24a"/><rect x="35.2" y="42.4" width="3" height="1.6" rx=".5" fill="#c9a24a"/>
+        <path d="M23.4 14.6 q-.6 6.6 1 9.4 q3.2 3.6 7.6 3.6 q4.4 0 7.6 -3.6 q1.6 -2.8 1 -9.4Z" fill="url(#mdn-skin)"/>
+        <path d="M23.8 19.6 q1.4 .4 2.2 2.4 M40.2 19.6 q-1.4 .4 -2.2 2.4" stroke="#b07048" stroke-width=".4" fill="none"/>
+        <ellipse cx="27.6" cy="22.2" rx="1.8" ry="1" fill="#e9967a" opacity=".55"/><ellipse cx="37.6" cy="22.2" rx="1.8" ry="1" fill="#e9967a" opacity=".55"/>
+        <path d="M26.6 18.6 q1.4 -1 2.8 0 q-1.4 1.4 -2.8 0Z M34.6 18.6 q1.4 -1 2.8 0 q-1.4 1.4 -2.8 0Z" fill="#f8f4ec"/><circle cx="28.3" cy="18.7" r=".75" fill="#3a5a8a"/><circle cx="36.3" cy="18.7" r=".75" fill="#3a5a8a"/><circle cx="28.4" cy="18.7" r=".35" fill="#0c0a08"/><circle cx="36.4" cy="18.7" r=".35" fill="#0c0a08"/><circle cx="28.6" cy="18.4" r=".18" fill="#fff"/><circle cx="36.6" cy="18.4" r=".18" fill="#fff"/>
+        <path d="M25.6 17.2 q2 -1.6 4.4 -.6 M34 16.6 q2.4 -1 4.4 .6" stroke="#8a3a10" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+        <path d="M31.2 18 q-1.2 3 -2.4 4.2 q-.6 2.4 1.8 2.4 h2.8 q2.4 0 1.8 -2.4 q-1.2 -1.2 -2.4 -4.2Z" fill="#d48a62"/><path d="M30.6 22.6 q1.4 1 2.8 0" stroke="#9a5a3a" stroke-width=".4" fill="none"/><ellipse cx="33.4" cy="21" rx=".6" ry=".9" fill="#f4c4a0" opacity=".7"/>
+        <path d="M24.4 24.8 q3.6 -2.4 7.6 -.6 q4 -1.8 7.6 .6 q-1.2 2 -3.6 1.6 q-2.4 -.6 -4 .4 q-1.6 -1 -4 -.4 q-2.4 .4 -3.6 -1.6Z" fill="#b5561a"/><path d="M28 26.4 q4 1.4 8 0" stroke="#5e1e06" stroke-width=".7" fill="none"/>
+        <path d="M22.6 15.6 q0 -10 9.4 -10 q9.4 0 9.4 10Z" fill="url(#mdn-steel)"/>
+        <path d="M22.6 15.6 q0 -10 9.4 -10 M30.6 6 q-4 1 -5.6 6" stroke="#fff" stroke-width=".7" fill="none" opacity=".55"/>
+        <rect x="21.6" y="13.8" width="20.8" height="2.8" rx="1" fill="#8a949c" stroke="#3c434a" stroke-width=".4"/><circle cx="24" cy="15.2" r=".45" fill="#e2e8ec"/><circle cx="28" cy="15.2" r=".45" fill="#e2e8ec"/><circle cx="36" cy="15.2" r=".45" fill="#e2e8ec"/><circle cx="40" cy="15.2" r=".45" fill="#e2e8ec"/>
+        <path d="M31 13.8 h2 v6.2 q-1 .8 -2 0Z" fill="#a9b3bc" stroke="#3c434a" stroke-width=".3"/><path d="M32 5.8 v8" stroke="#56606a" stroke-width=".9"/>
+        <path d="M22.8 12 q-6 .4 -7.6 -4.4 q-.8 -3 .6 -6 q.8 3.6 3.6 5 q2.4 1 4.4 .8Z" fill="url(#mdn-horn)" stroke="#6e5a38" stroke-width=".3"/><path d="M17 4.4 q1 2 2.6 2.8 M16.4 6.8 q1.4 1.4 3.4 2 M17.6 9 q1.6 1 3.4 1.2" stroke="#8f7a52" stroke-width=".35" fill="none"/>
+        <path d="M41.2 12 q6 .4 7.6 -4.4 q.8 -3 -.6 -6 q-.8 3.6 -3.6 5 q-2.4 1 -4.4 .8Z" fill="url(#mdn-horn)" stroke="#6e5a38" stroke-width=".3"/><path d="M47 4.4 q-1 2 -2.6 2.8 M47.6 6.8 q-1.4 1.4 -3.4 2 M46.4 9 q-1.6 1 -3.4 1.2" stroke="#8f7a52" stroke-width=".35" fill="none"/>
       </g>
       <g class="arm" style="transform-box:view-box;transform-origin:40px 35px">
-        <rect x="38" y="33" width="12" height="5" rx="2.5" fill="url(#md-red)"/><circle cx="51" cy="35.5" r="3" fill="url(#md-skin)"/>
-        <rect x="50" y="16" width="3" height="24" rx="1.5" fill="#8b5a2b"/>
-        <rect x="45" y="11" width="13" height="8" rx="1.5" fill="url(#md-steel)" stroke="#475569"/>
+        <path d="M51.4 8.4 l1.6 31.6 q-.8 .8 -1.8 0 l-2 -31.4Z" fill="url(#mdn-wood)"/><path d="M50.3 25 l2 -.2 M50.4 27 l2 -.2 M50.5 29 l2 -.2 M50.6 31 l2 -.2 M50.7 33 l2 -.2" stroke="#2a1608" stroke-width=".7"/>
+        <path d="M44.4 8.2 q0 -3 3 -3.2 l8.4 -.4 q3 0 3.2 3 l.2 4.8 q0 3 -3 3.2 l-8.4 .4 q-3 0 -3.2 -3Z" fill="url(#mdn-steel)" stroke="#2e353b" stroke-width=".5"/>
+        <path d="M44.6 7 l-3.4 2.8 l3.6 2.4Z" fill="#7c868f" stroke="#2e353b" stroke-width=".4"/><path d="M46 6.2 l10.8 -.4" stroke="#fff" stroke-width=".6" opacity=".6"/>
+        <path d="M49.8 5.2 l.4 10.6 M53.2 5 l.4 10.6" stroke="#4a525a" stroke-width=".5"/><circle cx="51.6" cy="10.4" r=".7" fill="#c9a24a"/>
+        <path d="M38 32.4 q6 -.6 11 .6 l.4 5 q-6 1 -11.4 .2Z" fill="url(#mdn-mail)"/><path d="M41.6 32.2 q-3.2 -2 -4.8 -.2 q-1.6 2.4 .2 5.2 q2.4 1 4.6 .6Z" fill="url(#mdn-steel)" stroke="#3c434a" stroke-width=".35"/>
+        <rect x="45.2" y="32.4" width="4" height="5.8" rx="1" fill="url(#mdn-lea)"/><path d="M45.6 34 h3.2 M45.6 36.4 h3.2" stroke="#9a6a38" stroke-width=".35"/>
+        <path d="M48.6 33 q4.4 -.6 4.6 2.6 q.2 3.4 -4.2 3.2 q-1.4 -2.8 -.4 -5.8Z" fill="url(#mdn-skin)"/><path d="M50.4 33.4 v5 M52 33.6 v4.6" stroke="#9a5a3a" stroke-width=".35"/>
       </g></svg>`;
-    const SVG_GOB = `<svg viewBox="0 0 64 64"><defs><linearGradient id="md-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d23a3a"/><stop offset=".55" stop-color="#9f1d1d"/><stop offset="1" stop-color="#5e0e0e"/></linearGradient>
-      <linearGradient id="md-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset=".45" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient>
-      <radialGradient id="md-gob" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#bef264"/><stop offset=".6" stop-color="#84cc16"/><stop offset="1" stop-color="#3f6212"/></radialGradient>
-      <linearGradient id="mdd-leather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a07a44"/><stop offset="1" stop-color="#5a3e1c"/></linearGradient>
-      <radialGradient id="md-skin" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#ffe0b0"/><stop offset=".7" stop-color="#f1c27d"/><stop offset="1" stop-color="#c9925a"/></radialGradient>
-      <linearGradient id="md-beard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#9a3412"/></linearGradient></defs>
-      <g class="legs"><g class="lg1" style="transform-box:view-box;transform-origin:27.5px 47px"><rect x="25" y="47" width="5" height="12" rx="2" fill="#4d7c0f"/><path d="M22 59 L31 59 L30 56 L25 56Z" fill="#3f2a14"/></g>
-        <g class="lg2" style="transform-box:view-box;transform-origin:36.5px 47px"><rect x="34" y="47" width="5" height="12" rx="2" fill="#4d7c0f"/><path d="M33 59 L42 59 L39 56 L34 56Z" fill="#3f2a14"/></g></g>
+    const SVG_GOB = `<svg viewBox="0 0 64 64"><defs>
+      <radialGradient id="mdg-skin" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#9aae52"/><stop offset=".6" stop-color="#6c7f34"/><stop offset="1" stop-color="#3c4a1a"/></radialGradient>
+      <linearGradient id="mdg-limb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d913e"/><stop offset="1" stop-color="#4a5a20"/></linearGradient>
+      <linearGradient id="mdg-ear" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55662a"/><stop offset="1" stop-color="#8a9e48"/></linearGradient>
+      <linearGradient id="mdg-rag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a6040"/><stop offset=".6" stop-color="#5a4228"/><stop offset="1" stop-color="#3a2814"/></linearGradient>
+      <linearGradient id="mdg-club" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a5232"/><stop offset=".5" stop-color="#5a3a1e"/><stop offset="1" stop-color="#33200e"/></linearGradient>
+      <radialGradient id="mdg-eye"><stop offset="0" stop-color="#ffe680"/><stop offset=".7" stop-color="#e0a020"/><stop offset="1" stop-color="#a04a10"/></radialGradient></defs>
+      <g class="legs">
+        <g class="lg1" style="transform-box:view-box;transform-origin:27.5px 47px"><path d="M25.4 46.5 h4 l-.6 5.6 q.8 1.2 -.2 2.4 l-.4 4 h-2.6 l.2 -4 q-1 -1.2 -.2 -2.4Z" fill="#55662a"/><path d="M24.2 58.2 q-2.6 .4 -3 2 h9.4 q0 -1.8 -2 -2Z" fill="#4a5a20"/><path d="M21.2 60.2 l-.8 .6 M23 60.2 l-.6 .7 M24.8 60.2 l-.4 .7" stroke="#1e1a10" stroke-width=".5" stroke-linecap="round"/></g>
+        <g class="lg2" style="transform-box:view-box;transform-origin:36.5px 47px"><path d="M34.4 46.5 h4.2 l-.4 5.4 q1 1.2 0 2.6 l-.2 4 h-2.8 l.2 -4 q-1 -1.4 0 -2.6Z" fill="url(#mdg-limb)"/><ellipse cx="36.4" cy="53.2" rx="1.9" ry="1.2" fill="#8a9e48" opacity=".6"/>
+          <path d="M34.6 58.2 q-.4 2 1 2.2 h7.4 q1.6 -.2 1 -1.4 q-1.2 -1 -3.4 -1Z" fill="url(#mdg-limb)"/><path d="M43.4 60.2 l1.2 .5 M41.8 60.4 l1 .6 M40.2 60.4 l.8 .6" stroke="#e8dcc0" stroke-width=".5" stroke-linecap="round"/></g></g>
       <g class="body">
-        <path d="M21 31 L43 31 L46 49 L18 49Z" fill="url(#mdd-leather)"/><path d="M18 49 L22 45 L26 49 L30 45 L34 49 L38 45 L42 49 L46 49Z" fill="url(#mdd-leather)"/>
-        <circle cx="32" cy="22" r="10" fill="url(#md-gob)"/>
-        <path d="M23 19 L8 12 L22 24Z" fill="url(#md-gob)"/><path d="M41 19 L56 12 L42 24Z" fill="url(#md-gob)"/>
-        <path d="M22 19 L12 14 L22 22Z" fill="#f9a8d4" opacity=".5"/><path d="M42 19 L52 14 L42 22Z" fill="#f9a8d4" opacity=".5"/>
-        <ellipse cx="28" cy="20" rx="2.4" ry="2" fill="#fde047"/><ellipse cx="36" cy="20" rx="2.4" ry="2" fill="#fde047"/>
-        <circle cx="28.4" cy="20.2" r="1" fill="#1c1917"/><circle cx="36.4" cy="20.2" r="1" fill="#1c1917"/><circle cx="28.8" cy="19.8" r=".4" fill="#fff"/><circle cx="36.8" cy="19.8" r=".4" fill="#fff"/><path d="M26 15 Q30 12.5 34 13" stroke="#ecfccb" stroke-width="1" fill="none" opacity=".6"/>
-        <path d="M26 27 C29 30 35 30 38 27" fill="#3f1d0b"/><path d="M28 27.6 L29 29.4 L30 27.9 M34 27.9 L35 29.4 L36 27.6" fill="#fff"/>
-        <path d="M31 22 L33 22 L32 25Z" fill="#65a30d"/>
+        <path d="M22 32 q-1.6 7 -1 14 h22 q1.2 -7 -1.4 -14 q-4.6 -2.6 -9.8 -2.6 q-5.4 0 -9.8 2.6Z" fill="url(#mdg-limb)"/>
+        <path d="M27 34 q5 1.4 10 0 M26.6 37 q5.4 1.4 10.8 0 M27.4 40 q4.6 1 9.2 0" stroke="#3c4a1a" stroke-width=".4" fill="none" opacity=".6"/>
+        <path d="M21.6 31.4 q2 -1.4 4.6 -1.8 l2 6 l-2.4 10.4 h-5Z M42.4 31.4 q-2 -1.4 -4.6 -1.8 l-1.6 6 l2.2 10.4 h5Z" fill="url(#mdg-rag)"/>
+        <path d="M23 34 l1.4 .6 M22.6 38 l1.6 .4 M40 35 l1.6 -.4 M40.6 39.4 l1.4 -.2" stroke="#c9a670" stroke-width=".5"/><rect x="38.6" y="37" width="3" height="3" fill="#8a6a3e" transform="rotate(8 40 38)"/><path d="M38.8 37.2 l2.6 2.6 M41.4 37.2 l-2.4 2.6" stroke="#3a2814" stroke-width=".3"/>
+        <path d="M19.8 44.6 q12 1.6 24.4 0 l.8 3 l-2 3.6 l-2 -2 l-2 3.4 l-2.2 -3 l-2 3.6 l-2 -3.4 l-2.2 3.4 l-2 -3.2 l-2.2 3 l-2.2 -3.4 l-2 2.6 l-1.6 -3.2Z" fill="url(#mdg-rag)"/>
+        <path d="M19.6 44.4 q12.4 1.6 24.8 0" stroke="#c9a670" stroke-width="1.3" fill="none" stroke-dasharray="1.6 .6"/><path d="M31 45.4 l-1 3.4 M32.6 45.4 l1.2 3.2" stroke="#c9a670" stroke-width=".8"/>
+        <path d="M26.6 30.6 q5.4 3.2 10.8 0" stroke="#3a2814" stroke-width=".5" fill="none"/><path d="M29.8 33 l1.2 2.2 l1.4 -2.4 l1.2 2.2 l1.2 -2.2" stroke="#e8dcc0" stroke-width=".7" fill="none" stroke-linecap="round"/><circle cx="31.6" cy="33.8" r=".9" fill="#e8dcc0"/>
+        <path d="M21.2 33.4 q-2.8 3 -2.8 8 q.2 2.6 1.6 4 l1.6 -.6 q-.8 -4.6 1.6 -9.4Z" fill="#55662a"/><path d="M18.6 45.2 q-.8 1.4 -.2 2.4 M19.8 45.6 q-.4 1.6 .2 2.4 M21 45.4 q.2 1.4 .8 2" stroke="#4a5a20" stroke-width=".9" stroke-linecap="round" fill="none"/><path d="M17.8 47.4 l-.3 .8 M19.4 47.9 l0 .8 M21.4 47.4 l.3 .7" stroke="#e8dcc0" stroke-width=".45" stroke-linecap="round"/>
+        <path d="M26 19 l-14.8 -8.6 q-1.4 .4 -.8 1.8 l2.2 2.4 l-1 .6 l3.2 3.6 q4 3.6 11.2 5.2Z" fill="url(#mdg-ear)"/><path d="M24.4 19.6 l-10.6 -6.8 l9.8 9Z" fill="#b07a62" opacity=".55"/><path d="M14 13.6 l-1.4 1.2" stroke="#3c4a1a" stroke-width=".5"/>
+        <path d="M38 19 l14.8 -8.6 q1.4 .4 .8 1.8 l-2.2 2.4 l1 .6 l-3.2 3.6 q-4 3.6 -11.2 5.2Z" fill="url(#mdg-ear)"/><path d="M39.6 19.6 l10.6 -6.8 l-9.8 9Z" fill="#b07a62" opacity=".55"/><path d="M50 13.6 l1.4 1.2" stroke="#3c4a1a" stroke-width=".5"/><circle cx="48.6" cy="14.8" r=".7" fill="none" stroke="#c9a24a" stroke-width=".5"/>
+        <path d="M24.2 15.4 q.4 -7.6 7.8 -7.8 q7.4 .2 7.8 7.8 q.6 6.4 -1.6 10 q-2.6 3.6 -6.2 3.6 q-3.6 0 -6.2 -3.6 q-2.2 -3.6 -1.6 -10Z" fill="url(#mdg-skin)"/>
+        <path d="M28 9 q-1.4 -2.6 -.4 -4.4 M31.4 8 q.2 -2.8 1.4 -4 M35 8.6 q1 -2.4 2.6 -3" stroke="#2a2410" stroke-width=".45" fill="none"/>
+        <path d="M26.6 12.4 q2.6 -1 4 .4 M33.4 12.8 q1.4 -1.4 4 -.4" stroke="#3c4a1a" stroke-width=".5" fill="none"/>
+        <path d="M25 16.2 q2.8 -2.8 6 -.4 M33 15.8 q3.2 -2.4 6 .4" stroke="#2e3812" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <path d="M25.8 17.6 q2.2 -1.4 4.4 .2 q-2.2 1.8 -4.4 -.2Z M33.8 17.8 q2.2 -1.6 4.4 -.2 q-2.2 2 -4.4 .2Z" fill="url(#mdg-eye)"/><path d="M28 16.8 v2 M36 16.8 v2" stroke="#120c04" stroke-width=".7" stroke-linecap="round"/><circle cx="28.6" cy="17.2" r=".25" fill="#fff"/><circle cx="36.6" cy="17.2" r=".25" fill="#fff"/>
+        <path d="M31.2 17.4 q-.2 3 1.4 5.2 q2.2 1.4 1.6 2.6 q-1.6 .8 -3.4 -.2 q-1.2 -.8 -.6 -1.8 q.4 -2.8 1 -5.8Z" fill="#7d913e"/><path d="M30.8 24.4 q.8 .6 1.8 .4" stroke="#3c4a1a" stroke-width=".4" fill="none"/><path d="M32.6 18 q.8 2.6 1.6 4" stroke="#b0c46a" stroke-width=".4" fill="none" opacity=".7"/>
+        <circle cx="27" cy="22.6" r=".55" fill="#556626"/><circle cx="37.6" cy="21" r=".45" fill="#556626"/>
+        <path d="M26.2 25 q5.8 3.6 11.6 0 q-1 3 -5.8 3.4 q-4.8 -.4 -5.8 -3.4Z" fill="#2a0e08"/>
+        <path d="M27.4 25.6 l.9 1.6 l.7 -1.2 l.8 1.5 l.7 -1.3 l.8 1.4 l.8 -1.4 l.7 1.3 l.8 -1.5 l.7 1.2 l.9 -1.6" fill="#e6dcb8" stroke="#a8a080" stroke-width=".15"/>
+        <path d="M27.8 27.6 l.6 -2.2 l.6 2Z M35.2 27.6 l.6 -2 l.6 2.2Z" fill="#f0e8cc"/>
       </g>
       <g class="arm" style="transform-box:view-box;transform-origin:40px 35px">
-        <rect x="38" y="33" width="11" height="4.5" rx="2.2" fill="url(#md-gob)"/><circle cx="50" cy="35.2" r="2.8" fill="url(#md-gob)"/>
-        <path d="M48.5 38 L51.5 38 L54 14 C54 10 47 10 47 14Z" fill="#7c4a1a" stroke="#4a2a0e" stroke-width=".8"/>
-        <circle cx="49" cy="16" r="1" fill="#a8a29e"/><circle cx="53" cy="19" r="1" fill="#a8a29e"/><circle cx="50" cy="22" r="1" fill="#a8a29e"/>
+        <path d="M46 36.6 l1.6 -24 q-.4 -4.6 2.6 -6.4 q3.6 -1.4 5.2 1.8 q1.2 3.4 -1 7.4 l-5.8 21.4Z" fill="url(#mdg-club)" stroke="#2a180a" stroke-width=".5"/>
+        <path d="M49.4 9.6 q1.4 3 .4 8 M52.6 9 q.4 3 -1 6.4" stroke="#2a180a" stroke-width=".45" fill="none" opacity=".7"/><ellipse cx="51.4" cy="19.8" rx=".9" ry="1.4" fill="#2a180a" opacity=".6"/>
+        <path d="M49 8 l-2.4 -1.4 M52.6 6.2 l.6 -2.6 M55.6 9 l2.6 -.4 M54.6 13.8 l2.6 1 M48.4 13.4 l-2.6 .2 M50.6 16.6 l-2.2 1.2" stroke="#9a9a96" stroke-width="1" stroke-linecap="round"/><path d="M49 8 l-.8 -.4 M52.6 6.2 l.2 -.8 M55.6 9 l.8 -.1" stroke="#e0e0dc" stroke-width=".5" stroke-linecap="round"/>
+        <path d="M38.4 33.2 q5 -1 9.4 .4 l-.2 3.4 q-4.8 1 -9.2 .2Z" fill="url(#mdg-limb)"/><ellipse cx="43.4" cy="35" rx="1.4" ry="1" fill="#8a9e48" opacity=".6"/>
+        <path d="M46.6 32.4 q4.4 -.8 4.8 2.4 q.2 3 -4.4 3.2 q-1.2 -2.8 -.4 -5.6Z" fill="#7d913e"/><path d="M50.6 33.2 l1.2 -.6 M51.2 35 l1.4 -.2 M50.6 36.8 l1.2 .4" stroke="#e8dcc0" stroke-width=".5" stroke-linecap="round"/>
       </g>
       <g class="finger" opacity="0" style="transform-box:view-box;transform-origin:32px 30px">
-        <rect x="44" y="20" width="9" height="9" rx="3" fill="url(#md-gob)"/><rect x="47" y="10" width="3.2" height="11" rx="1.6" fill="url(#md-gob)"/>
+        <path d="M44 22 q4.6 -1.4 8.6 0 l.6 5.6 q-4.6 2.4 -9 .2Z" fill="#7d913e"/><path d="M44.6 22.6 q.6 -1.4 1.8 -.6 M50.6 22 q1.2 -.8 1.8 .6" stroke="#4a5a20" stroke-width=".6" fill="none"/>
+        <path d="M47 22.4 l.4 -11.2 q1.4 -1.4 2.8 0 l.2 11.2Z" fill="#8a9e48"/><path d="M47.6 11.6 l1.4 -1.8 l1 1.8" fill="#e8dcc0"/><path d="M47.6 15.4 q1.2 .4 2.4 0 M47.5 18.4 q1.2 .4 2.6 0" stroke="#4a5a20" stroke-width=".4" fill="none"/>
       </g></svg>`;
-    const SVG_DRAGON = `<svg viewBox="0 0 170 106"><defs><linearGradient id="md-dr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".6" stop-color="#b91c1c"/><stop offset="1" stop-color="#6b0f0f"/></linearGradient>
-      <linearGradient id="md-dw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset=".5" stop-color="#dc2626"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient>
-      <linearGradient id="md-belly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>
-      <path d="M44 62 C24 64 14 78 4 70 C10 84 26 82 40 72" fill="#991b1b"/><path d="M4 70 L-4 66 L2 76Z" fill="#7f1d1d"/>
-      <g class="wingB" style="transform-box:view-box;transform-origin:78px 50px"><path d="M78 50 L52 6 L64 26 L46 18 L58 38 L40 34 L70 56Z" fill="#7f1d1d" opacity=".8"/></g>
-      <ellipse cx="72" cy="62" rx="32" ry="17" fill="url(#md-dr)"/>
-      <path d="M48 70 C62 80 88 80 100 68 C88 72 62 74 48 70Z" fill="url(#md-belly)"/>
-      <rect x="58" y="72" width="7" height="14" rx="3" fill="#991b1b"/><rect x="82" y="72" width="7" height="14" rx="3" fill="#991b1b"/>
-      <path d="M56 86 l-3 4 M60 86 l0 5 M64 86 l3 4 M80 86 l-3 4 M84 86 l0 5 M88 86 l3 4" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M96 58 C108 52 114 40 122 34 L130 42 C122 48 116 60 104 68Z" fill="url(#md-dr)"/>
-      <path d="M118 30 L148 34 L158 46 L144 50 L150 54 L134 54 L122 46Z" fill="url(#md-dr)"/>
-      <path d="M134 54 L150 54 L158 46 L152 58 L136 60Z" class="jaw" fill="#991b1b" style="transform-box:view-box;transform-origin:134px 52px"/>
-      <circle cx="136" cy="39" r="3.2" fill="#fde047"/><circle cx="137" cy="39" r="1.3" fill="#1c1917"/>
-      <path d="M124 30 L118 14 L130 28Z M130 31 L128 16 L136 30Z" fill="#fef3c7"/>
-      <path d="M70 46 L74 40 L78 46 L82 40 L86 46 L90 42 L94 50" fill="#7f1d1d"/>
-      <path d="M50 54 C60 48 80 46 96 52" stroke="#fca5a5" stroke-width="1.4" fill="none" opacity=".6"/><path d="M120 33 L146 36" stroke="#fca5a5" stroke-width="1" opacity=".6"/>
-      <g class="wingF" style="transform-box:view-box;transform-origin:82px 50px"><path d="M82 50 L60 0 L72 22 L52 10 L64 32 L42 26 L76 58Z" fill="url(#md-dw)" stroke="#7f1d1d" stroke-width="1.2"/>
-        <path d="M82 50 L60 0 M82 50 L52 10 M82 50 L42 26" stroke="#7f1d1d" stroke-width="1"/></g>
+    const SVG_DRAGON = `<svg viewBox="0 0 170 106"><defs>
+      <linearGradient id="mdr-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8381e"/><stop offset=".4" stop-color="#7a2216"/><stop offset=".8" stop-color="#4a100c"/><stop offset="1" stop-color="#2a0806"/></linearGradient>
+      <linearGradient id="mdr-h" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#b03c22"/><stop offset=".5" stop-color="#7a2216"/><stop offset="1" stop-color="#3a0a06"/></linearGradient>
+      <linearGradient id="mdr-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a45a"/><stop offset="1" stop-color="#7a4a1c"/></linearGradient>
+      <linearGradient id="mdr-mf" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5a0e08" stop-opacity=".97"/><stop offset=".5" stop-color="#9a2a16" stop-opacity=".9"/><stop offset="1" stop-color="#e8703a" stop-opacity=".85"/></linearGradient>
+      <linearGradient id="mdr-mb" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3a0806"/><stop offset="1" stop-color="#7a2014"/></linearGradient>
+      <linearGradient id="mdr-hn" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2a2018"/><stop offset=".5" stop-color="#6e604a"/><stop offset="1" stop-color="#e0d2ae"/></linearGradient>
+      <linearGradient id="mdr-sh" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+      <radialGradient id="mdr-eye"><stop offset="0" stop-color="#fff8c0"/><stop offset=".45" stop-color="#ffc030"/><stop offset="1" stop-color="#c03a06"/></radialGradient>
+      <radialGradient id="mdr-glow"><stop offset="0" stop-color="#ffb040" stop-opacity=".7"/><stop offset="1" stop-color="#ff6010" stop-opacity="0"/></radialGradient>
+      <pattern id="mdr-sc" width="2.6" height="2" patternUnits="userSpaceOnUse"><path d="M-1.3 1 q1.3 -1.6 2.6 0 q1.3 -1.6 2.6 0 M0 2 q1.3 -1.6 2.6 0" fill="none" stroke="#1a0302" stroke-width=".38" opacity=".6"/><path d="M.4 .4 q.9 -.5 1.8 0" stroke="#c0503a" stroke-width=".25" fill="none" opacity=".35"/></pattern>
+      <pattern id="mdr-sc2" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M-2 1.5 q2 -2.4 4 0 q2 -2.4 4 0 M0 3 q2 -2.4 4 0" fill="none" stroke="#1a0302" stroke-width=".45" opacity=".55"/></pattern></defs>
+      <g class="wingB" style="transform-box:view-box;transform-origin:78px 50px">
+        <path d="M78 50 L64 30 L70 8 Q60 6 48 2 Q46 12 36 14 Q36 24 26 30 Q32 40 30 46 Q46 50 60 56Z" fill="url(#mdr-mb)"/>
+        <path d="M78 50 L64 30 L70 8 M70 8 L48 2 M70 8 L36 14 M70 8 L26 30 M68 10 L30 46" stroke="#1a0402" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M70 8 l1 -3.4" stroke="#c8b890" stroke-width="1" stroke-linecap="round"/></g>
+      <path d="M50 58 C36 56 26 64 16 70 C8 75 0 76 -8 72 C-13 69 -17 64 -19 60 C-17 66 -14 74 -6 79 C4 83 18 80 30 74 C38 70 46 69 54 71Z" fill="url(#mdr-b)"/>
+      <path d="M50 58 C36 56 26 64 16 70 C8 75 0 76 -8 72 C-13 69 -17 64 -19 60 C-17 66 -14 74 -6 79 C4 83 18 80 30 74 C38 70 46 69 54 71Z" fill="url(#mdr-sc)"/>
+      <path d="M-6 79 C4 83 18 80 30 74 C38 70 46 69 54 71" stroke="#b07a3a" stroke-width="1.4" fill="none" opacity=".7"/>
+      <path d="M-19 60 l-6 -8 l1 7 l-8 -1 l8 5 l-4 5 l8 -3Z" fill="#3a0a06" stroke="#1a0302" stroke-width=".5"/><path d="M-25 52 l2 6 M-32 58 l6 3" stroke="#a03a22" stroke-width=".4"/>
+      <path d="M44 58.6 l1.6 -3.4 l1.4 3.4 M36 59.4 l1.6 -3.2 l1.2 3.4 M28 62 l1.6 -3 l1 3.2 M20 66 l1.4 -2.8 l.9 3 M12 70.6 l1.2 -2.4 l.8 2.6 M4 73.4 l1 -2 l.8 2.2" fill="#c8b48a" stroke="#4a3a24" stroke-width=".3"/>
+      <path d="M16 70 C26 64 36 57 50 58" stroke="#e06a40" stroke-width=".7" fill="none" opacity=".5"/>
+      <path d="M58 72 L68 74 C67 80 63 84 61 87 L68 90.4 Q70.6 91.4 70 93.4 L56 93.4 Q53.4 93 54 90 C54.4 85 56 79 58 72Z" fill="url(#mdr-b)"/><path d="M58 72 L68 74 C67 80 63 84 61 87 L68 90.4 Q70.6 91.4 70 93.4 L56 93.4 Q53.4 93 54 90 C54.4 85 56 79 58 72Z" fill="url(#mdr-sc)"/><path d="M68 74 C67 80 63 84 61 87" stroke="#ff9a5a" stroke-width=".6" fill="none" opacity=".5"/><path d="M55 88 q3 -1 6 -1" stroke="#1a0302" stroke-width=".5" fill="none"/>
+      <path d="M62 93.4 l1 2.6 M65.6 93.4 l1.6 2.4 M69 93 l2.6 1.8 M55.4 93.2 l-2.4 1.4" stroke="#e4d8bc" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M48 60 C46 50 60 44 78 44 C94 44 106 48 110 56 C112 64 106 72 96 76 C86 80 68 80 58 76 C50 72 48 66 48 60Z" fill="url(#mdr-b)"/>
+      <path d="M48 60 C46 50 60 44 78 44 C94 44 106 48 110 56 C112 64 106 72 96 76 C86 80 68 80 58 76 C50 72 48 66 48 60Z" fill="url(#mdr-sc2)"/>
+      <path d="M60 52 C66 48 76 47 84 49 M86 50 C92 52 98 56 100 62" stroke="#2a0604" stroke-width=".8" fill="none" opacity=".5"/>
+      <path d="M52 62 C52 54 62 52 70 56 C78 60 78 70 72 76 C66 80 56 78 53 72Z" fill="url(#mdr-b)"/><path d="M52 62 C52 54 62 52 70 56 C78 60 78 70 72 76 C66 80 56 78 53 72Z" fill="url(#mdr-sc2)"/><path d="M54 60 C56 55 64 54 70 57" stroke="#ff9a5a" stroke-width=".8" fill="none" opacity=".55"/><path d="M72 76 C66 80 56 78 53 72" stroke="#1a0302" stroke-width=".8" fill="none" opacity=".6"/>
+      <path d="M54 73 C64 79 84 80 98 74 C102 72 106 68 108 63 C104 70 96 74 86 76 C74 77 62 76 54 73Z" fill="url(#mdr-v)"/>
+      <path d="M62 76 l.8 2.4 M68 77.2 l.4 2.4 M74 77.6 l0 2.4 M80 77.4 l-.3 2.4 M86 76.6 l-.6 2.4 M92 75 l-.9 2.2 M98 72.6 l-1.1 2" stroke="#5a3410" stroke-width=".55"/>
+      <path d="M48 60 C46 50 60 44 78 44 C94 44 106 48 110 56" stroke="#ff9a5a" stroke-width=".9" fill="none" opacity=".55"/>
+      <path d="M48 60 C46 50 60 44 78 44 C94 44 106 48 110 56 C112 64 106 72 96 76 C86 80 68 80 58 76 C50 72 48 66 48 60Z" fill="url(#mdr-sh)"/>
+      <path d="M52 49 l2.2 -4.8 l1.4 4.4 l2.6 -5.6 l1.8 5.2 l3 -6 l2 5.6 l3.2 -6 l1.8 6 l3 -5.4 l1.6 5.4 l2.8 -4.6 l1.2 4.8 l2.4 -3.6" fill="#c8b48a" stroke="#4a3a24" stroke-width=".3"/>
+      <path d="M98 64 L108 66 C109 72 108 78 106 81 C104 84 103 87 104 90 L110 91.6 Q111.6 93 109.6 93.6 L98 93.6 Q96 93 97 90 C98 86 99 82 100 78 C99 74 98 70 98 64Z" fill="url(#mdr-h)"/><path d="M98 64 L108 66 C109 72 108 78 106 81 C104 84 103 87 104 90 L110 91.6 Q111.6 93 109.6 93.6 L98 93.6 Q96 93 97 90 C98 86 99 82 100 78 C99 74 98 70 98 64Z" fill="url(#mdr-sc)"/><path d="M108 66 C109 72 108 78 106 81" stroke="#ff9a5a" stroke-width=".6" fill="none" opacity=".55"/><path d="M100 79 q3 1.4 6 0" stroke="#1a0302" stroke-width=".5" fill="none"/>
+      <path d="M102 93.6 l.8 2.6 M105.4 93.6 l1.4 2.4 M108.8 93.4 l2.4 1.8 M97.6 93.4 l-2.2 1.6" stroke="#e4d8bc" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M100 50 C106 44 110 36 116 30 C120 26 126 23 132 25 L136 36 C130 38 124 44 120 50 C116 58 112 64 108 68 C106 62 104 56 100 50Z" fill="url(#mdr-b)"/>
+      <path d="M100 50 C106 44 110 36 116 30 C120 26 126 23 132 25 L136 36 C130 38 124 44 120 50 C116 58 112 64 108 68 C106 62 104 56 100 50Z" fill="url(#mdr-sc)"/>
+      <path d="M108 68 C112 64 116 58 120 50 C124 44 130 38 136 36" stroke="url(#mdr-v)" stroke-width="3.2" fill="none"/><path d="M110.4 65 l2.4 1.2 M113.4 60 l2.6 1.2 M116.4 54.6 l2.6 1.2 M119.6 49.4 l2.6 1 M123.4 44.6 l2.4 1 M127.6 40.6 l2.2 1" stroke="#5a3410" stroke-width=".5"/>
+      <path d="M100 50 C106 44 110 36 116 30 C120 26 126 23 132 25" stroke="#ff9a5a" stroke-width=".8" fill="none" opacity=".55"/>
+      <path d="M104 45 l1.8 -4 l.8 3.6 l2.4 -4.2 l.6 3.8 l2.6 -4.4 l.4 4 l2.6 -4.2 l.2 4 l2.6 -3.6" fill="#c8b48a" stroke="#4a3a24" stroke-width=".3"/>
+      <g class="jaw" style="transform-box:view-box;transform-origin:134px 52px">
+        <path d="M133 50.6 L148 50.2 L157.4 50 L158 51.8 L152 55.4 L142 57.6 L135.6 56.6 L132.6 53Z" fill="#3a0a06" stroke="#1a0302" stroke-width=".5"/><path d="M135 54 q8 1.4 18 -1.6" stroke="#7a2a18" stroke-width=".5" fill="none"/>
+        <path d="M139 50.6 l.7 -2 l.7 2 M143 50.4 l.7 -2.2 l.7 2.2 M147 50.2 l.7 -2 l.7 2 M151 50.1 l.7 -2.2 l.7 2.2 M154.6 50 l.6 -1.8 l.6 1.8" fill="#f2ead0"/>
+        <path d="M134.6 50.8 C142 52 150 51.6 157 50.6" stroke="#c04030" stroke-width=".6" fill="none" opacity=".8"/></g>
+      <path d="M127 26 C132 21 141 20 148 24 C152 26 156 30 159 34 C162 37 163.4 41 162 44.4 L158 47.6 L150 49.6 L138 50.8 L132.6 50.4 C128 47 125.4 42 125 36 C124.8 31 125.4 28 127 26Z" fill="url(#mdr-h)"/>
+      <path d="M127 26 C132 21 141 20 148 24 C152 26 156 30 159 34 C162 37 163.4 41 162 44.4 L158 47.6 L150 49.6 L138 50.8 L132.6 50.4 C128 47 125.4 42 125 36 C124.8 31 125.4 28 127 26Z" fill="url(#mdr-sc)" opacity=".75"/>
+      <path d="M138 50.8 l.8 2.6 l.8 -2.7 M142 50.4 l.9 2.9 l.9 -3 M146 50 l.8 2.6 l.8 -2.7 M150 49.6 l.8 2.4 l.8 -2.6 M154.4 48.6 l.7 2 l.7 -2.2 M157.6 47.8 l.6 3 l.6 -3.2" fill="#f6eed6"/>
+      <path d="M131 30 C130 24 124 16 110 10 C118 16 122 22 124 31Z" fill="url(#mdr-hn)" stroke="#1a140e" stroke-width=".4"/><path d="M137 26 C135 19 131 12 121 4 C127 12 129 18 130 26Z" fill="url(#mdr-hn)" stroke="#1a140e" stroke-width=".4"/>
+      <path d="M113 12 l1.4 1.8 M116 14.6 l1.6 1.6 M119 17.6 l1.6 1.4 M124 8 l1.4 1.8 M126.4 11.4 l1.4 1.6 M128 15 l1.4 1.4" stroke="#2a2018" stroke-width=".4"/>
+      <path d="M127 42 l-8 2 l7 1 l-6 4 l8 -1.4 l-3 4.4 l6 -4Z" fill="#4a120c" stroke="#1a0302" stroke-width=".4"/><path d="M119 44 l7 1 M120 49 l8 -1.4" stroke="#c8b48a" stroke-width=".5"/>
+      <path d="M133 40 C138 44 146 46 154 44" stroke="#1a0302" stroke-width=".6" fill="none" opacity=".55"/><path d="M128 36 q2 4 5 6" stroke="#1a0302" stroke-width=".5" fill="none" opacity=".5"/>
+      <circle cx="142.4" cy="33.4" r="5" fill="url(#mdr-glow)"/>
+      <path d="M137.6 33 Q142 30 147.4 32.6 Q143 36.2 137.6 33Z" fill="url(#mdr-eye)"/><path d="M142.6 30.8 q-.5 2.6 0 4.8" stroke="#120202" stroke-width="1" stroke-linecap="round" fill="none"/><circle cx="143.8" cy="31.9" r=".38" fill="#fff"/>
+      <path d="M135.6 31.4 C140 27 146 27.6 150.4 31 C146 29.6 141 29.8 136.6 33Z" fill="#2a0604"/><path d="M136 31 C140 27.4 146 27.8 150 30.6" stroke="#ff9a5a" stroke-width=".6" fill="none" opacity=".6"/>
+      <path d="M150 27.6 l3.6 -3 l-1 3.8 M154.4 31 l3.6 -2 l-1.6 3.4" fill="#c8b48a" stroke="#4a3a24" stroke-width=".25"/>
+      <path d="M156.2 38.6 q2.4 -1 3.8 .8 q-1.6 1.4 -3.8 -.8Z" fill="#120202"/><path d="M127 26 C132 21 141 20 148 24 C152 26 156 30 159 34 C162 37 163.4 41 162 44.4" stroke="#ff9a5a" stroke-width=".8" fill="none" opacity=".6"/>
+      <path class="smoke" d="M159 37 q4 -4 2 -9 q5 3 2 10 q4 -2 5 -7 q2 6 -3 9Z" fill="#8a8a8a" opacity=".3"/>
+      <g class="wingF" style="transform-box:view-box;transform-origin:82px 50px">
+        <path d="M82 50 L68 28 L80 4 Q66 0 54 -6 Q52 4 40 6 Q41 16 30 22 Q36 32 32 40 Q48 46 62 58Z" fill="url(#mdr-mf)"/>
+        <path d="M80 4 Q66 12 46 20 M80 4 Q60 18 42 30 M78 8 Q62 28 48 40 M70 26 Q60 38 56 50" stroke="#4a0a06" stroke-width=".45" fill="none" opacity=".8"/><path d="M62 10 Q56 20 44 26 M54 24 Q48 32 40 36" stroke="#ffb070" stroke-width=".35" fill="none" opacity=".45"/>
+        <path d="M54 -6 Q52 4 40 6 Q41 16 30 22 Q36 32 32 40 Q48 46 62 58" stroke="#2a0604" stroke-width=".8" fill="none"/>
+        <path d="M82 50 L68 28 L80 4" stroke="#2a0604" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M81 49 L67.6 28.6 L79 5.4" stroke="#a8402a" stroke-width=".8" fill="none" opacity=".8"/>
+        <path d="M80 4 L54 -6 M80 4 L40 6 M79 5 L30 22 M77 7 L32 40" stroke="#2a0604" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M79.6 3.4 L55 -5.6 M79.4 4.4 L41 5.6" stroke="#a8402a" stroke-width=".5" fill="none" opacity=".7"/>
+        <path d="M80 4 l2.6 -3.6 l-.6 4Z" fill="#e4d8bc"/><path d="M54 -6 l-2 -1.4 M40 6 l-2.2 -.4 M30 22 l-2.2 .4" stroke="#e4d8bc" stroke-width=".9" stroke-linecap="round"/>
+        <path d="M68 28 q-1 -2 1 -3" stroke="#ff9a5a" stroke-width=".6" fill="none" opacity=".6"/></g>
     </svg>`;
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const Z = () => SET.zoom || 1, W = () => innerWidth / Z();
@@ -4269,17 +4406,27 @@
       return { gateX: 83 * p, caveX: W() - 120 * p + 52 * p, base, right: 120 * p };
     }
     // Le combattant sort de loin (petit) puis s'avance vers le devant de la scène
+    // Mouvements fluides : jambes qui reviennent toujours au repos en fin de pas (aucun saut), pas et balancement du corps synchronisés,
+    // départs et arrêts en douceur, trajectoires en courbe calculées sur beaucoup de points
+    const SINE = "cubic-bezier(.37,0,.63,1)";
+    function gait(f, ms, step = 280, amp = 18) {
+      const cycles = Math.max(1, Math.round(ms / (2 * step))), dur = 2 * step, it = { duration: dur, iterations: cycles, easing: "linear" };
+      const legs = Array.from(f.el.querySelectorAll(".lg1, .lg2")).map((g, i) => { const a = i ? -amp : amp;
+        return g.animate([{ transform: "rotate(0deg)", easing: "ease-out" }, { transform: `rotate(${a}deg)`, offset: .25, easing: "ease-in-out" }, { transform: `rotate(${-a}deg)`, offset: .75, easing: "ease-in" }, { transform: "rotate(0deg)" }], it); });
+      const bob = [{ transform: "translateY(0)", easing: "ease-out" }, { transform: "translateY(-1.8px)", offset: .25, easing: "ease-in" }, { transform: "translateY(0)", offset: .5, easing: "ease-out" }, { transform: "translateY(-1.8px)", offset: .75, easing: "ease-in" }, { transform: "translateY(0)" }];
+      const b = f.body.animate(bob, it), l = f.legs.animate(bob, it);
+      return [...legs, b, l];
+    }
     async function emerge(f, fromX, base, toX, ms) {
       const h = 80 * f.L.s, k = .3, top = laneY(f.L);
       const x0 = fromX - h / 2, dy0 = base - .45 * h * k - (top + h / 2);
-      const steps = f.legs.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px)" }, { transform: "translateY(0)" }], { duration: 260, iterations: Math.ceil(ms / 260) });
-      const sw = legSwing(f.el, 260, 20);
+      const sw = gait(f, ms);
       const a = f.el.animate([
         { transform: `translateX(${x0}px) translateY(${dy0}px) scaleX(${f.face * k}) scaleY(${k})`, opacity: 0 },
         { transform: `translateX(${x0 + (toX - x0) * .12}px) translateY(${dy0 * .88}px) scaleX(${f.face * (k + (1 - k) * .12)}) scaleY(${k + (1 - k) * .12})`, opacity: 1, offset: .12 },
-        { transform: `translateX(${toX}px) translateY(0px) scaleX(${f.face}) scaleY(1)`, opacity: 1 }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        { transform: `translateX(${toX}px) translateY(0px) scaleX(${f.face}) scaleY(1)`, opacity: 1 }], { duration: ms, easing: "cubic-bezier(.45,0,.55,1)", fill: "forwards" });
       await a.finished;
-      f.el.style.opacity = ""; place(f, toX, f.face); a.cancel(); steps.cancel(); sw.forEach(a => a.cancel());
+      f.el.style.opacity = ""; place(f, toX, f.face); a.cancel(); sw.forEach(a => a.cancel());
     }
     const laneY = L => Math.min((innerHeight / Z()) * L.f - 80 * L.s * .5, innerHeight / Z() - 80 * L.s - 4);   // les pieds restent dans la fenêtre
     // Château et grotte posés à leur vraie taille dès l'ouverture (sinon ils s'affichent en grand puis rétrécissent)
@@ -4302,37 +4449,50 @@
       return a;
     }
     async function walk(f, to, ms) {
-      const steps = f.legs.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px)" }, { transform: "translateY(0)" }], { duration: 260, iterations: Math.ceil(ms / 260) });
-      const bob = f.body.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px)" }, { transform: "translateY(0)" }], { duration: 260, iterations: Math.ceil(ms / 260), easing: "ease-in-out" });
-      const sw = legSwing(f.el, 260, 20);
-      await f.el.animate([{ transform: `translateX(${f.x}px) scaleX(${f.face})` }, { transform: `translateX(${to}px) scaleX(${f.face})` }], { duration: ms, easing: "linear", fill: "forwards" }).finished;
-      f.x = to; place(f, to, f.face); steps.cancel(); bob.cancel(); sw.forEach(a => a.cancel());
+      const cyc = Math.max(1, Math.round(ms / 560)); ms = cyc * 560;          // la marche dure un nombre entier de pas : les jambes finissent au repos
+      const sw = gait(f, ms);
+      await f.el.animate([{ transform: `translateX(${f.x}px) scaleX(${f.face})` }, { transform: `translateX(${to}px) scaleX(${f.face})` }], { duration: ms, easing: "cubic-bezier(.3,0,.7,1)", fill: "forwards" }).finished;
+      f.x = to; place(f, to, f.face); sw.forEach(a => a.cancel());
     }
     async function strike(a, d) {
-      await a.arm.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-75deg)" }], { duration: 200, easing: "ease-out", fill: "forwards" }).finished;
-      await a.arm.animate([{ transform: "rotate(-75deg)" }, { transform: "rotate(55deg)" }], { duration: 140, easing: "ease-in", fill: "forwards" }).finished;
-      const mid = (a.x + d.x) / 2 + 24 * a.L.s;
-      float(["💥", "⚔️", "✨"][Math.floor(Math.random() * 3)], mid, laneY(a.L) + 8 * a.L.s, "md-fx", 500, 14, a.L);
-      d.el.animate([{ transform: `translateX(${d.x}px) scaleX(${d.face})`, filter: "none" }, { transform: `translateX(${d.x - d.face * 7}px) scaleX(${d.face})`, filter: "brightness(1.8) sepia(1) hue-rotate(-40deg)" }, { transform: `translateX(${d.x}px) scaleX(${d.face})`, filter: "none" }], { duration: 260 });
-      await a.arm.animate([{ transform: "rotate(55deg)" }, { transform: "rotate(0deg)" }], { duration: 220, easing: "ease-out", fill: "forwards" }).finished;
+      const D = 640, HIT = .56;
+      const swing = a.arm.animate([
+        { transform: "rotate(0deg)", easing: "cubic-bezier(.25,.1,.25,1)" },
+        { transform: "rotate(-78deg)", offset: .34, easing: "ease-in-out" },
+        { transform: "rotate(-84deg)", offset: .42, easing: "cubic-bezier(.55,0,.9,.5)" },
+        { transform: "rotate(58deg)", offset: HIT, easing: "ease-out" },
+        { transform: "rotate(46deg)", offset: .66, easing: "cubic-bezier(.3,.5,.4,1)" },
+        { transform: "rotate(0deg)" }], { duration: D });
+      a.body.animate([{ transform: "translateX(0)", easing: "ease-in-out" }, { transform: "translateX(-1.6px)", offset: .4, easing: "cubic-bezier(.55,0,.9,.5)" }, { transform: "translateX(2.4px)", offset: HIT, easing: "ease-out" }, { transform: "translateX(0)" }], { duration: D });
+      setTimeout(() => {
+        if (!d.el.isConnected) return;
+        const mid = (a.x + d.x) / 2 + 24 * a.L.s;
+        float(["💥", "⚔️", "✨"][Math.floor(Math.random() * 3)], mid, laneY(a.L) + 8 * a.L.s, "md-fx", 500, 14, a.L);
+        const T = dx => `translateX(${d.x + dx}px) scaleX(${d.face})`, back = -d.face * 8;
+        d.el.animate([{ transform: T(0), easing: "cubic-bezier(.2,.8,.3,1)" }, { transform: T(back), offset: .3, easing: "cubic-bezier(.4,0,.3,1)" }, { transform: T(back * -.12), offset: .75, easing: "ease-in-out" }, { transform: T(0) }], { duration: 420 });
+        d.el.animate([{ filter: "none" }, { filter: "brightness(1.7) sepia(.9) hue-rotate(-40deg)", offset: .25 }, { filter: "none" }], { duration: 220, easing: "ease-out" });
+        d.body.animate([{ transform: "translateY(0)", easing: "ease-out" }, { transform: "translateY(1.4px)", offset: .3, easing: "ease-in-out" }, { transform: "translateY(0)" }], { duration: 380 });
+      }, D * HIT);
+      await swing.finished;
     }
     async function die(f) {
       const back = -f.face;
-      await f.el.animate([{ transform: `translateX(${f.x}px) scaleX(${f.face}) rotate(0deg)` }, { transform: `translateX(${f.x + back * 10}px) translateY(${18 * f.L.s}px) scaleX(${f.face}) rotate(${-90}deg)`, opacity: .55 }], { duration: 650, easing: "cubic-bezier(.4,0,.8,1)", fill: "forwards" }).finished;
-      f.deadX = f.x + back * 10;
+      const T = (dx, dy, r, o = 1) => ({ transform: `translateX(${f.x + back * dx}px) translateY(${dy * f.L.s}px) scaleX(${f.face}) rotate(${r}deg)`, opacity: o });
+      await f.el.animate([
+        { ...T(0, 0, 0), easing: "ease-out" }, { ...T(3, -1, 10), offset: .22, easing: "ease-in-out" }, { ...T(4, 0, 4), offset: .36, easing: "cubic-bezier(.5,0,.9,.6)" },
+        { ...T(10, 18, -90, .6), offset: .82, easing: "ease-out" }, { ...T(10.6, 16.5, -84, .58), offset: .91, easing: "ease-in" }, T(11, 18, -90, .55)], { duration: 950, fill: "forwards" }).finished;
+      f.deadX = f.x + back * 11;
       float("💀", f.x + 20 * f.L.s, laneY(f.L) - 6, "md-fx", 1400, 40, f.L);
     }
     // Le nain vainqueur s'approche du gobelin et lui met un coup de pied : le corps glisse plus loin
     async function kick(n, g) {
       await walk(n, g.deadX - 44 * n.L.s, 500);
-      await n.kleg.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(25deg)", offset: .35 }, { transform: "rotate(-70deg)", offset: .6 }, { transform: "rotate(0deg)" }], { duration: 520, easing: "ease-out" }).finished.then(() => {});
+      await n.kleg.animate([{ transform: "rotate(0deg)", easing: "ease-out" }, { transform: "rotate(28deg)", offset: .36, easing: "cubic-bezier(.6,0,.9,.4)" }, { transform: "rotate(-72deg)", offset: .56, easing: "ease-out" }, { transform: "rotate(-60deg)", offset: .66, easing: "ease-in-out" }, { transform: "rotate(0deg)" }], { duration: 620 }).finished.then(() => {});
       float(["💢", "Boum !", "💥"][Math.floor(Math.random() * 3)], g.deadX + 20 * g.L.s, laneY(g.L) + 18 * g.L.s, "md-fx", 700, 16, g.L);
-      const to = g.deadX + 70 * g.L.s;
-      await g.el.animate([
-        { transform: `translateX(${g.deadX}px) translateY(${18 * g.L.s}px) scaleX(${g.face}) rotate(-90deg)`, opacity: .55 },
-        { transform: `translateX(${(g.deadX + to) / 2}px) translateY(2px) scaleX(${g.face}) rotate(-200deg)`, opacity: .55, offset: .45 },
-        { transform: `translateX(${to}px) translateY(${18 * g.L.s}px) scaleX(${g.face}) rotate(-270deg)`, opacity: .5 }
-      ], { duration: 650, easing: "ease-out", fill: "forwards" }).finished;
+      const to = g.deadX + 70 * g.L.s, kf = [];
+      for (let i = 0; i <= 20; i++) { const t = i / 20, e = 1 - Math.pow(1 - t, 2.2), y = 18 * g.L.s - Math.sin(Math.min(1, e * 1.12) * Math.PI) * (16 * g.L.s + 2);   // vol en cloche, il ralentit en glissant
+        kf.push({ transform: `translateX(${g.deadX + (to - g.deadX) * e}px) translateY(${y}px) scaleX(${g.face}) rotate(${-90 - 180 * e}deg)`, opacity: .55 - .05 * t }); }
+      await g.el.animate(kf, { duration: 760, fill: "forwards" }).finished;
       g.deadX = to;
     }
     async function celebrate(f) {
@@ -4341,14 +4501,14 @@
         f.arm.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
         f.finger.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "scale(1.15)", offset: .2 }, { opacity: 1, transform: "scale(1)", offset: .3 }, { opacity: 1, transform: "scale(1.08)", offset: .6 }, { opacity: 1, transform: "scale(1)" }], { duration: 1800, fill: "forwards" });
         float("🖕", f.x + (f.face > 0 ? 40 : 4) * f.L.s, laneY(f.L) - 6, "md-fx", 1800, 22, f.L);
-        await f.body.animate([{ transform: "translateY(0)" }, { transform: "translateY(-5px)" }, { transform: "translateY(0)" }], { duration: 300, iterations: 6 }).finished;
+        await f.body.animate([{ transform: "translateY(0)", easing: "cubic-bezier(.2,.6,.4,1)" }, { transform: "translateY(-5px)", offset: .45, easing: "cubic-bezier(.6,0,.8,.4)" }, { transform: "translateY(0)" }], { duration: 320, iterations: 6 }).finished;
       } else {
         float("Ha ! Ha !", f.x - 4, laneY(f.L) - 24 * f.L.s, "md-bubble", 1800, 20, f.L);
-        const thrust = [{ transform: "translateX(0)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }];
+        const thrust = [{ transform: "translateX(0)", easing: SINE }, { transform: "translateX(6px)", easing: SINE }, { transform: "translateX(0)" }];
         await Promise.all([
-          f.body.animate(thrust, { duration: 220, iterations: 7, easing: "ease-in-out" }).finished,
-          f.legs.animate(thrust, { duration: 220, iterations: 7, easing: "ease-in-out" }).finished,
-          f.arm.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-120deg)" }], { duration: 300, fill: "forwards" }).finished
+          f.body.animate(thrust, { duration: 240, iterations: 7 }).finished,
+          f.legs.animate(thrust, { duration: 240, iterations: 7 }).finished,
+          f.arm.animate([{ transform: "rotate(0deg)", easing: "cubic-bezier(.3,0,.2,1)" }, { transform: "rotate(-128deg)", offset: .7, easing: "ease-in-out" }, { transform: "rotate(-120deg)" }], { duration: 420, fill: "forwards" }).finished
         ]);
       }
     }
@@ -4370,14 +4530,16 @@
         decoBurst(c.x + face * dw * .38, c.y - 8, ["#fef3c7", "#fde047", "#fb923c", "#ef4444", "#dc2626"], 30, { size: 9, dist: 95, grav: -25, dur: 900, flash: "#fb923c" });
         float(["GRRAAAH !", "Aïe ! 💢", "ROOOAR !"][Math.floor(Math.random() * 3)], c.x - 40, c.y - 80, "md-bubble", 1200, 22);
       });
-      const flap = [d.querySelector(".wingF"), d.querySelector(".wingB")].map(w => w.animate([{ transform: "rotate(0deg) scaleY(1)" }, { transform: "rotate(18deg) scaleY(.35)" }, { transform: "rotate(0deg) scaleY(1)" }], { duration: 420, iterations: Infinity }));
+      const FL = 520, flap = [d.querySelector(".wingF"), d.querySelector(".wingB")].map((w, i) => w.animate([{ transform: "rotate(0deg) scaleY(1)", easing: "cubic-bezier(.55,0,.75,.55)" }, { transform: "rotate(18deg) scaleY(.35)", offset: .38, easing: "cubic-bezier(.25,.45,.4,1)" }, { transform: "rotate(0deg) scaleY(1)" }], { duration: FL, iterations: Infinity, delay: i * 24 }));
+      const dsvg = d.querySelector("svg"); flap.push(dsvg.animate([{ transform: "translateY(0)", easing: "ease-out" }, { transform: "translateY(-4px)", offset: .42, easing: "ease-in-out" }, { transform: "translateY(0)" }], { duration: FL, iterations: Infinity }));
+      const curve = (p0, p1, p2, r0, r1, n, faceOf) => { const k = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t, x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], y = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]; k.push({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scaleX(${faceOf}) rotate(${(r0 + (r1 - r0) * t).toFixed(2)}deg)` }); } return k; };
       const T = (x, y, r = 0) => `translate(${x}px,${y}px) scaleX(${face}) rotate(${r}deg)`;
       float("😱", n.x + 20 * L.s, gy - 20, "md-fx", 1200, 18, L); float("😱", g.x + 20 * L.s, gy - 20, "md-fx", 1200, 18, L);
-      await d.animate([{ transform: T(startX, hoverY - 90, -8) }, { transform: T((startX + hoverX) / 2, hoverY - 30, 6) }, { transform: T(hoverX, hoverY, 0) }], { duration: 1600, easing: "ease-out", fill: "forwards" }).finished;
+      await d.animate(curve([startX, hoverY - 90], [(startX + hoverX) / 2, hoverY + 30], [hoverX, hoverY], -8, 0, 30, face), { duration: 1700, easing: "cubic-bezier(.2,.6,.35,1)", fill: "forwards" }).finished;
       float("ROAAAR !", hoverX + (fromLeft ? 110 * sc : 0), hoverY - 6, "md-bubble", 1500, 18, L);
       await wait(350);
       // le souffle de feu, de la gueule vers les deux combattants
-      d.querySelector(".jaw").animate([{ transform: "rotate(0deg)" }, { transform: "rotate(" + 22 + "deg)" }], { duration: 200, fill: "forwards" });
+      d.querySelector(".jaw").animate([{ transform: "rotate(0deg)", easing: "cubic-bezier(.3,0,.2,1)" }, { transform: "rotate(24deg)", offset: .75, easing: "ease-in-out" }, { transform: "rotate(22deg)" }], { duration: 260, fill: "forwards" });
       const mx = fromLeft ? hoverX + 152 * sc : hoverX + dw - 152 * sc, my = hoverY + 52 * sc;
       const tx = target, ty = gy + 40 * L.s, len = Math.hypot(tx - mx, ty - my) + 50, ang = Math.atan2(ty - my, tx - mx) * 180 / Math.PI;
       const fire = document.createElement("div"); fire.className = "md-fire"; fire.style.width = len + "px"; fire.style.height = (34 * sc) + "px"; L.box.appendChild(fire);
@@ -4390,11 +4552,11 @@
       await wait(280);
       for (const f of victims) {     // la ou les victimes brûlent : carbonisées, petites flammes, puis tas de cendres
         f.el.animate([{ filter: "none" }, { filter: "brightness(1.6) sepia(1) saturate(4) hue-rotate(-20deg)", offset: .3 }, { filter: "brightness(.15) saturate(0)" }], { duration: 1100, fill: "forwards" });
-        f.el.animate([{ transform: `translateX(${f.x}px) scaleX(${f.face})` }, { transform: `translateX(${f.x + 3}px) scaleX(${f.face})` }, { transform: `translateX(${f.x - 3}px) scaleX(${f.face})` }, { transform: `translateX(${f.x}px) scaleX(${f.face})` }], { duration: 160, iterations: 6 });
+        f.el.animate([{ transform: `translateX(${f.x}px) scaleX(${f.face})`, easing: SINE }, { transform: `translateX(${f.x + 3}px) scaleX(${f.face})`, offset: .25, easing: SINE }, { transform: `translateX(${f.x - 3}px) scaleX(${f.face})`, offset: .75, easing: SINE }, { transform: `translateX(${f.x}px) scaleX(${f.face})` }], { duration: 180, iterations: 6 });
         for (let k = 0; k < 3; k++) setTimeout(() => float("🔥", f.x + (10 + k * 16) * L.s, gy + 20 * L.s, "md-fx", 900, 30, L), k * 220);
       }
       await fl.finished; fire.remove();
-      d.querySelector(".jaw").animate([{ transform: "rotate(22deg)" }, { transform: "rotate(0deg)" }], { duration: 200, fill: "forwards" });
+      d.querySelector(".jaw").animate([{ transform: "rotate(22deg)" }, { transform: "rotate(0deg)" }], { duration: 300, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
       for (const f of victims) {
         float("💨", f.x + 20 * L.s, gy + 10, "md-fx", 1200, 24, L);
         f.el.animate([{ transform: `translateX(${f.x}px) scaleX(${f.face}) scaleY(1)`, opacity: 1 }, { transform: `translateX(${f.x}px) translateY(${30 * L.s}px) scaleX(${f.face}) scaleY(.15)`, opacity: .5 }], { duration: 700, easing: "ease-in", fill: "forwards" });
@@ -4403,7 +4565,8 @@
       float(survivor ? "Héhé, grillé !" : "Héhé, grillés !", hoverX + (fromLeft ? 90 * sc : 10), hoverY - 6, "md-bubble", 1500, 18, L);
       if (survivor) laugh(survivor, L);   // le survivant rigole pendant que le dragon s'en va
       const Tb = (x, y, r = 0) => `translate(${x}px,${y}px) scaleX(${-face}) rotate(${r}deg)`;   // demi-tour pour repartir
-      await d.animate([{ transform: T(hoverX, hoverY, 0) }, { transform: Tb(hoverX, hoverY - 10, 0), offset: .12 }, { transform: Tb((hoverX + endX) / 2, hoverY - 50, -10) }, { transform: Tb(endX, hoverY - 140, -16) }], { duration: 2000, easing: "ease-in", fill: "forwards" }).finished;
+      await d.animate([{ transform: T(hoverX, hoverY, 0), easing: "ease-in-out" }, { transform: `translate(${hoverX}px,${hoverY - 6}px) scaleX(0) rotate(0deg)`, easing: "ease-in-out" }, { transform: Tb(hoverX, hoverY - 10, 0) }], { duration: 300, fill: "forwards" }).finished;   // demi-tour en douceur
+      await d.animate(curve([hoverX, hoverY - 10], [(hoverX + endX) / 2, hoverY - 20], [endX, hoverY - 150], 0, -16, 30, -face), { duration: 1900, easing: "cubic-bezier(.5,0,.8,.6)", fill: "forwards" }).finished;
       flap.forEach(a => a.cancel()); d.remove();
       if (survivor) await wait(1800);
       await Promise.all([n, g].map(f => f.el.animate([{ opacity: getComputedStyle(f.el).opacity }, { opacity: 0 }], { duration: 700, fill: "forwards" }).finished));
@@ -4414,8 +4577,8 @@
       const lines = f.kind === "nain" ? ["HA HA HA !", "Bien fait, le gobelin !", "Grillé à point ! HA HA !"] : ["HÉ HÉ HÉ !", "Nain flambé ! Hé hé !", "Bien cuit, le barbu !"];
       lines.forEach((t, k) => setTimeout(() => float(t, f.x - 10 * L.s, gy - 30 * L.s, "md-bubble", 1500, 22, L), k * 1100));
       for (let k = 0; k < 4; k++) setTimeout(() => float("😂", f.x + 30 * L.s, gy - 6, "md-fx", 1000, 26, L), 300 + k * 700);
-      f.arm.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-60deg)" }], { duration: 250, fill: "forwards" });   // il pointe le tas de cendres
-      f.body.animate([{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(-4px) rotate(-6deg)" }, { transform: "translateY(0) rotate(4deg)" }, { transform: "translateY(-3px) rotate(-3deg)" }, { transform: "translateY(0) rotate(0deg)" }], { duration: 420, iterations: 8 });
+      f.arm.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-60deg)" }], { duration: 320, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" });   // il pointe le tas de cendres
+      f.body.animate([{ transform: "translateY(0) rotate(0deg)", easing: SINE }, { transform: "translateY(-4px) rotate(-6deg)", easing: SINE }, { transform: "translateY(0) rotate(4deg)", easing: SINE }, { transform: "translateY(-3px) rotate(-3deg)", easing: SINE }, { transform: "translateY(0) rotate(0deg)" }], { duration: 460, iterations: 8 });
       f.legs.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px)" }, { transform: "translateY(0)" }], { duration: 210, iterations: 16 });
     }
     // De temps en temps, le nain monte sur le rempart de son château et tire sur le gobelin au canon
@@ -4454,27 +4617,28 @@
       await wait(900);
       if (!alive()) return;
       // le nain allume la mèche… BOUM !
-      n.arm.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-50deg)" }, { transform: "rotate(0deg)" }], { duration: 500 });
+      n.arm.animate([{ transform: "rotate(0deg)", easing: "ease-out" }, { transform: "rotate(-50deg)", offset: .45, easing: "ease-in-out" }, { transform: "rotate(0deg)" }], { duration: 560 });
       float("✨", cl - 6, ct - 14, "md-fx", 700, 10);
       await wait(800);
       const mx = cl + 38.4 * p, my = ct + 5.1 * p;
       float("💥", mx - 10, my - 14, "md-fx", 500, 6); float("💨", cl - 14, ct - 6, "md-fx", 1200, 24);
-      cannon.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(0)" }], { duration: 300, easing: "ease-out" });
+      cannon.animate([{ transform: "translateX(0)", easing: "cubic-bezier(.1,.9,.2,1)" }, { transform: "translateX(-6px)", offset: .2, easing: "cubic-bezier(.4,0,.2,1)" }, { transform: "translateX(0)" }], { duration: 520 });
       const hit = touche;
       const tx = hit ? g.x + h / 2 : g.x + h / 2 - 75 * L.s, ty = hit ? top + h * .45 : top + h * .9;
       const apex = Math.min(my, ty) - 50 - 25 * L.s, cy = 2 * apex - (my + ty) / 2, bs = 7 * L.s;
       const ball = document.createElement("div"); ball.className = "md-ball"; ball.style.width = ball.style.height = bs + "px"; L.box.appendChild(ball);
       const kf = [];
-      for (let i = 0; i <= 14; i++) { const t = i / 14, x = mx + (tx - mx) * t, y = (1 - t) * (1 - t) * my + 2 * t * (1 - t) * cy + t * t * ty; kf.push({ transform: `translate(${x - bs / 2}px,${y - bs / 2}px) scale(${.45 + .75 * t})` }); }
+      for (let i = 0; i <= 32; i++) { const t = i / 32, x = mx + (tx - mx) * t, y = (1 - t) * (1 - t) * my + 2 * t * (1 - t) * cy + t * t * ty; kf.push({ transform: `translate(${x - bs / 2}px,${y - bs / 2}px) scale(${.45 + .75 * t})` }); }
       await ball.animate(kf, { duration: 950, easing: "linear", fill: "forwards" }).finished;
       ball.remove();
       if (!alive()) return;
       float("💥", tx - 14 * L.s, ty - 14 * L.s, "md-fx", 800, 24, L);
       if (hit) {
         const ex = Math.min(g.x + 110 * L.s, W() - h * .8);
-        await g.el.animate([{ transform: `translateX(${g.x}px) scaleX(-1) rotate(0deg)`, filter: "brightness(1.8) sepia(1)" },
-          { transform: `translateX(${(g.x + ex) / 2}px) translateY(${-70 * L.s}px) scaleX(-1) rotate(-200deg)`, filter: "none", offset: .5 },
-          { transform: `translateX(${ex}px) translateY(${18 * L.s}px) scaleX(-1) rotate(-270deg)`, opacity: .55 }], { duration: 1000, easing: "ease-out", fill: "forwards" }).finished;
+        g.el.animate([{ filter: "brightness(1.8) sepia(1)" }, { filter: "none" }], { duration: 450, easing: "ease-out" });
+        const fk = []; for (let i = 0; i <= 30; i++) { const t = i / 30, y = -4 * (70 * L.s + 9 * L.s) * t * (1 - t) + 18 * L.s * t * t;   // vraie parabole
+          fk.push({ transform: `translateX(${g.x + (ex - g.x) * t}px) translateY(${y}px) scaleX(-1) rotate(${-270 * (1 - Math.pow(1 - t, 1.6))}deg)`, opacity: 1 - .45 * Math.max(0, t - .7) / .3 }); }
+        await g.el.animate(fk, { duration: 1050, easing: "linear", fill: "forwards" }).finished;
         float("💀", ex + 20 * L.s, top - 6, "md-fx", 1400, 40, L);
         float(["Ha ! Ha ! En plein dans le mille !", "BOUM ! Ha ! Ha !", "Ça t'apprendra !"][Math.floor(Math.random() * 3)], 20 * p, wallY - 62 * p, "md-bubble", 2000, 16, L);
         await n.body.animate([{ transform: "translateY(0)" }, { transform: "translateY(-6px)" }, { transform: "translateY(0)" }], { duration: 300, iterations: 6 }).finished;
@@ -5474,6 +5638,7 @@
     { v: "2026.12.12.3", l: ["⏱️ Le message de mise à jour attend que vous reveniez sur l'application pour s'afficher"] },
     { v: "2026.12.13.1", l: ["✍️ Signature de l'auteur, King Sama, sous les Paramètres"] },
     { v: "2026.12.13.2", l: ["🏔️ Thème Médiéval : montagnes plus naturelles (crêtes, ombres, neige sur les sommets)", "🏰 Château plus réaliste (pierres taillées, mâchicoulis, meurtrières, porte en arc)", "🪨 Grotte du gobelin plus réaliste, bien posée sur le sol", "🌱 Nouveau sol : herbe dense avec fleurs, racines, terre et pierres", "💧 La douve fait le tour du château : reflets, nénuphars, roseaux, barque et ronds de poissons"] },
+    { v: "2026.12.13.3", l: ["☁️ Thème Médiéval : des nuages dorés par le couchant dérivent dans le ciel", "🧔 Nain, 👺 gobelin et 🐉 dragon redessinés, beaucoup plus réalistes", "⚔️ Combats plus fluides : marche, coups, chutes, vol du dragon et tir du canon"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
