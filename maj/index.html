@@ -1,9 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<!-- Checklist Aion 2 — créée par King Sama, © 2026. Tous droits réservés sur le code, les dessins et le design (signature KS-2026-AION2-CHK). -->
 <meta charset="UTF-8">
+<meta name="author" content="King Sama">
+<meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.12.3">
+<meta name="aion2-version" content="2026.12.13.1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -422,6 +425,8 @@
   .tbox .row2 { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .tbox .btn { padding: 12px 16px; font-size: .95rem; }
   /* mention légale : en pied de fenêtre, centrée et discrète, dans tous les thèmes (sans passer sur les compteurs en bas à gauche) */
+  .credit { margin: 14px 0 0; text-align: center; font: 600 .78rem/1.3 var(--sans); color: var(--muted); letter-spacing: .02em; opacity: .9; }
+  .credit b { color: var(--text); font-weight: 800; }
   .disc { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(760px, calc(100% - 420px)); margin: 0; text-align: center; font: 500 .7rem/1.35 var(--sans); color: var(--muted); opacity: .75; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
   @media (max-width: 760px) { .disc { max-width: calc(100% - 24px); bottom: 54px; } }
   .home { padding-bottom: 46px; }
@@ -4821,7 +4826,8 @@
       '<div class="savebox"><span class="sl">💾 Sauvegardes</span><div class="iorow"><button type="button" class="io-exp">💾 Exporter les sauvegardes</button><button type="button" class="io-imp">📂 Importer</button>' +
         '<button type="button" class="io-uninst"' + (IS_PC ? '' : ' disabled title="Fonctionne dans l\'application PC"') + '>🗑️ Désinstaller l\'application' + (IS_PC ? '' : ' <small>· application PC</small>') + '</button>' +
         '<input type="file" class="io-file" accept=".json,application/json" hidden><span class="iomsg" hidden></span></div></div>' +
-      '<div class="minirow"><button type="button" class="tu-replay sc-reset" title="Remettre les scores du décor à zéro">🧹 Scores à zéro</button><button type="button" class="tu-replay or-reset" title="Remettre l\'ordre d\'origine des cases">↺ Ordre d\'origine</button><button type="button" class="tu-replay nv-show" title="Revoir les nouveautés de la dernière mise à jour">📰 Nouveautés</button><button type="button" class="tu-replay" title="Revoir le tutoriel">🎓 Tutoriel</button></div><button type="button" class="sclose">Fermer</button></div>';
+      '<div class="minirow"><button type="button" class="tu-replay sc-reset" title="Remettre les scores du décor à zéro">🧹 Scores à zéro</button><button type="button" class="tu-replay or-reset" title="Remettre l\'ordre d\'origine des cases">↺ Ordre d\'origine</button><button type="button" class="tu-replay nv-show" title="Revoir les nouveautés de la dernière mise à jour">📰 Nouveautés</button><button type="button" class="tu-replay" title="Revoir le tutoriel">🎓 Tutoriel</button></div><button type="button" class="sclose">Fermer</button></div>' +
+      '<p class="credit" data-sig="KS-2026-AION2-CHK">Créé par <b>King Sama</b> · © 2026 · Application de fan</p>';
     const close = () => m.remove();
     // Exporter / Importer : toute la progression (cases, quantités, prix, réglages…) dans un petit fichier .json
     const ioMsg = t => { const x = m.querySelector(".iomsg"); x.textContent = t; x.hidden = !t; };
@@ -5273,11 +5279,14 @@
   // ----- Mises à jour (application PC) : l'application signale une page plus récente déjà vérifiée (« page »),
   // ou une nouvelle version de l'application à télécharger (« moteur »). Rien ne se passe sans clic.
   // Nouveautés de chaque version de la page (affichées dans le message « mise à jour »). Une entrée par publication.
+  const AUTEUR = Object.freeze({ nom: "King Sama", annee: 2026, sig: "KS-2026-AION2-CHK" });   // signature de l'auteur
+  window.aion2Auteur = AUTEUR;
   const NOUVEAUTES = [
     { v: "2026.12.11.7", l: ["🌿 Nouveau thème Nature (paysage canadien, vent, icônes)", "🫧 Nouvelle bulle Nature", "🎣 Un petit pêcheur en barque sur le lac : 6 espèces de poissons (et parfois une vieille botte), compteur de prises", "🐟 De petits poissons qui sautent hors de l'eau sur le lac", "⏱️ Message de mise à jour plus lisible"] },
     { v: "2026.12.12.1", l: ["🎣 La pêche devient un jeu : quand le bouchon bouge et que « ! » apparaît, cliquez sur la barque pour attraper le poisson", "🔴 Bouchon plus gros, et parfois rien ne mord", "🦆 Des canards qui traversent le lac et des bernaches du Canada qui volent en V dans le ciel", "🌗 Le paysage passe du jour au coucher de soleil, au crépuscule, à la nuit étoilée avec la lune, puis à l'aube", "🌲 Les arbres du premier plan bougent chacun à leur rythme avec le vent", "🏮 La nuit, la lanterne du pêcheur s'allume et éclaire la barque et le lac"] },
     { v: "2026.12.12.2", l: ["✨ De petites lucioles près de la rive la nuit", "🌙 Nuit plus sombre, avec une lumière douce autour de la barque", "💧 Reflets du lac corrigés : la forêt se reflète à toute heure", "🚣 La barque fait demi-tour naturellement", "🌅 Lumière plus douce : plus de changements brusques de couleur"] },
     { v: "2026.12.12.3", l: ["⏱️ Le message de mise à jour attend que vous reveniez sur l'application pour s'afficher"] },
+    { v: "2026.12.13.1", l: ["✍️ Signature de l'auteur, King Sama, sous les Paramètres"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
