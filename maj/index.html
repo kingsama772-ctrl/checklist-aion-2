@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.13.5">
+<meta name="aion2-version" content="2026.12.14.1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -1423,7 +1423,7 @@
   let decoReady = false;   // le décor animé démarre une fois la page prête
   let decoSig = null;      // réglages qui changent le décor : seuls eux le recréent
   const decoKey = () => [SET.look, SET.zoom, SET.anim, SET.deco].join("|");
-  const SET = { look: "sombre", zoom: 1, hideDone: false, fw: true, sound: true, vol: 60, deco: true, cb: "aucun", top: true, topPlus: true, anim: "auto", eco: "full", gamePause: true };   // « Toujours au premier plan » activé de base
+  const SET = { look: "sombre", zoom: 1, hideDone: false, fw: true, sound: true, vol: 60, deco: true, cb: "aucun", top: true, topPlus: true, anim: "auto", eco: "full" };   // « Toujours au premier plan » activé de base
   // Clavier coupé : les touches n'agissent jamais sur l'application, sauf pour écrire dans une case (prix, quantités, valeurs).
   // Ainsi, une touche du jeu tapée alors que l'application a encore le focus ne change rien.
   const kbGate = e => {
@@ -1443,7 +1443,7 @@
   if (["auto", "on"].indexOf(SET.anim) < 0) SET.anim = "auto";
   if (typeof SET.topPlus !== "boolean") SET.topPlus = true;
   if (["full", "eco", "max"].indexOf(SET.eco) < 0) SET.eco = "full";
-  if (typeof SET.gamePause !== "boolean") SET.gamePause = true;
+  delete SET.gamePause;   // ancienne option retirée
   const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) {} };
   // Windows demande moins d'animations ? On suit, sauf si « Animations : toujours activées » est choisi dans les Paramètres
   const WIN_REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -2820,7 +2820,7 @@
     return Array.from(root.querySelectorAll(".lg1, .lg2")).map((g, i) => g.animate([{ transform: "rotate(" + (i ? -a : a) + "deg)" }, { transform: "rotate(" + (i ? a : -a) + "deg)" }], { duration: step, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
   }
   function decoSky(layer, cls) { const d = document.createElement("div"); d.className = "deco-sky " + cls; layer.insertBefore(d, layer.firstChild); return d; }
-  // Qualité du décor / pause pendant le jeu : le décor peut être « figé » (tout s'arrête net, rien n'est recalculé, il reste affiché)
+  // Qualité du décor : en économie maximale, le décor est « figé » (tout s'arrête net, rien n'est recalculé, il reste affiché)
   var decoFrozen;   // « var » sans valeur de départ : le premier réglage appliqué (plus haut dans la page) n'est pas effacé ensuite
   function inDeco(el) { return !!(el && el.closest && el.closest(".deco-layer")); }
   function setDecoFreeze(on) {
@@ -2834,9 +2834,7 @@
   }
   { const anim0 = Element.prototype.animate;   // une animation du décor lancée pendant le gel démarre déjà en pause
     Element.prototype.animate = function (...args) { const a = anim0.apply(this, args); if (decoFrozen && inDeco(this)) { a._fz = 1; a.pause(); } return a; }; }
-  function decoFreezeSync() { setDecoFreeze(SET.eco === "max" || (SET.gamePause && !document.hasFocus())); }
-  addEventListener("blur", () => setTimeout(decoFreezeSync, 0)); addEventListener("focus", decoFreezeSync);
-  document.addEventListener("visibilitychange", decoFreezeSync);
+  function decoFreezeSync() { setDecoFreeze(SET.eco === "max"); }
   function decoStart() {
     decoSig = decoKey();
     clearTimeout(decoTimer);
@@ -5202,7 +5200,6 @@
       cyc(ZOOMS, SET.zoom, "zoom", "Taille de l\'affichage") +
       cyc([["auto", "Suivre Windows"], ["on", "Toujours activées"]], SET.anim, "anim", "Animations <small>· livre, feux, décor" + (WIN_REDUCED ? " · Windows en demande moins" : "") + "</small>") +
       cyc([["full", "Complète"], ["eco", "🍃 Économie"], ["max", "🧊 Économie maximale <small>· décor figé</small>"]], SET.eco, "eco", "Qualité du décor <small>· consommation</small>") +
-      '<div class="srow tight">' + tog("gamePause", "⏸️ Figer le décor pendant que je joue <small>· quand vous cliquez dans le jeu</small>") + '</div>' +
       '<div class="srow tight">' + tog("deco", "Animations du décor (galaxie, fées, duel, voitures…)") + tog("fw", "Feux d'artifice") + tog("hideDone", "Masquer ce qui est terminé") + '</div>' +
       '<h3 class="sgrp">🪟 Application</h3>' +
       '<div class="srow tight">' + tog("top", "📌 Toujours au premier plan (par-dessus le jeu)" + (IS_PC ? "" : " <small>· fonctionne dans l'application PC</small>")) + tog("topPlus", "🔁 Premier plan renforcé <small>· revient devant le jeu tout seul (chargements, donjons, retour Windows)</small>") +
@@ -5678,7 +5675,8 @@
     { v: "2026.12.13.2", l: ["🏔️ Thème Médiéval : montagnes plus naturelles (crêtes, ombres, neige sur les sommets)", "🏰 Château plus réaliste (pierres taillées, mâchicoulis, meurtrières, porte en arc)", "🪨 Grotte du gobelin plus réaliste, bien posée sur le sol", "🌱 Nouveau sol : herbe dense avec fleurs, racines, terre et pierres", "💧 La douve fait le tour du château : reflets, nénuphars, roseaux, barque et ronds de poissons"] },
     { v: "2026.12.13.3", l: ["☁️ Thème Médiéval : des nuages dorés par le couchant dérivent dans le ciel", "🧔 Nain, 👺 gobelin et 🐉 dragon redessinés, beaucoup plus réalistes", "⚔️ Combats plus fluides : marche, coups, chutes, vol du dragon et tir du canon"] },
     { v: "2026.12.13.4", l: ["✅ Le message de mise à jour reste affiché jusqu'à ce que vous cliquiez sur OK"] },
-    { v: "2026.12.13.5", l: ["🍃 Nouveau réglage « Qualité du décor » : Complète, Économie ou Économie maximale (décor figé)", "⏸️ Le décor se fige tout seul pendant que vous jouez, et repart quand vous revenez", "🛶 Thème Nature : le pêcheur rame dans le bon sens, et le décor consomme moins"] },
+    { v: "2026.12.13.5", l: ["🍃 Nouveau réglage « Qualité du décor » : Complète, Économie ou Économie maximale (décor figé)", "🛶 Thème Nature : le pêcheur rame dans le bon sens, et le décor consomme moins"] },
+    { v: "2026.12.14.1", l: ["⚙️ Paramètres simplifiés : le décor ne se fige plus tout seul pendant le jeu (la « Qualité du décor » reste disponible)"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
