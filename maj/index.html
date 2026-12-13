@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.13.1">
+<meta name="aion2-version" content="2026.12.13.2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -818,6 +818,24 @@
   .deco-layer .md-ground::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 10px; background: repeating-linear-gradient(90deg, transparent 0 5px, #5d7a24 5px 7px, transparent 7px 11px, #7a8f2e 11px 12px, transparent 12px 17px); -webkit-mask: linear-gradient(180deg, transparent, #000 60%); mask: linear-gradient(180deg, transparent, #000 60%); }
   .deco-layer .md-ground::after { content: ""; position: absolute; inset: 8px 0 0 0; opacity: .5; background: radial-gradient(circle at 10% 40%, #7a6a52 0 2px, transparent 3px) 0 0 / 90px 26px, radial-gradient(circle at 60% 70%, #6b5a44 0 1.6px, transparent 2.6px) 30px 8px / 70px 22px; }
   .deco-layer .md-castle, .deco-layer .md-cave { filter: none; }
+  .deco-layer .md-ground.svg-on { background: #3a2a16; box-shadow: none; }
+  .deco-layer .md-ground.svg-on::before, .deco-layer .md-ground.svg-on::after { content: none; }
+  .md-castle .md-rip { animation: md-rip 3.2s ease-in-out infinite alternate; }
+  .md-moat .md-glint { animation: md-glint 2.6s ease-in-out infinite; } .md-moat .md-glint2 { animation-delay: -1.3s; }
+  .md-moat .md-flick { animation: md-flick .9s ease-in-out infinite alternate; }
+  .md-moat .md-ring { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: md-ring 7s ease-out infinite; } .md-moat .md-ring2 { animation-delay: -3.6s; animation-duration: 9s; }
+  .md-moat .md-leaf { animation: md-leaf 24s ease-in-out infinite alternate; }
+  .md-moat .md-boat { transform-box: fill-box; transform-origin: 50% 80%; animation: md-boat 3.8s ease-in-out infinite alternate; }
+  .md-moat .md-reed2 { animation-delay: -2s; }
+  @keyframes md-glint { 0%, 100% { opacity: .15; } 50% { opacity: .95; } }
+  @keyframes md-flick { from { opacity: .7; transform: scaleY(.92); } to { opacity: 1; transform: scaleY(1.06); } }
+  @keyframes md-ring { 0% { opacity: 0; transform: scale(.3); } 6% { opacity: .9; } 40% { opacity: 0; transform: scale(3.2); } 100% { opacity: 0; transform: scale(3.2); } }
+  @keyframes md-leaf { from { transform: translateX(-6px); } to { transform: translateX(8px); } }
+  @keyframes md-boat { from { transform: translateY(-.4px) rotate(-1.2deg); } to { transform: translateY(.5px) rotate(1deg); } }
+  .md-castle .md-reed { transform-box: fill-box; transform-origin: 50% 100%; animation: md-reed 4.5s ease-in-out infinite alternate; }
+  @keyframes md-rip { from { transform: translateX(-1.2px); opacity: .75; } to { transform: translateX(1.2px); opacity: 1; } }
+  @keyframes md-reed { from { transform: skewX(-2deg); } to { transform: skewX(2deg); } }
+  .md-gsvg { position: absolute; left: 0; top: -14px; display: block; pointer-events: none; }
   .md-castle .torch { filter: drop-shadow(0 0 3px #fb923c) drop-shadow(0 0 8px rgba(253,186,116,.8)); }
   .md-fighter { filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); }
   .md-fire { filter: drop-shadow(0 0 8px #fb923c) drop-shadow(0 0 18px rgba(253,224,71,.6)); }
@@ -3869,17 +3887,39 @@
       const Zm = SET.zoom || 1, w = Math.round(innerWidth / Zm), h = Math.round(innerHeight / Zm * .5);
       mtn.setAttribute("viewBox", "0 0 " + w + " " + h); mtn.setAttribute("width", w); mtn.setAttribute("height", h);
       const R = (a, b) => a + Math.random() * (b - a);
-      const ridge = (base, amp, step) => { const p = []; let x = -40; while (x < w + 80) { p.push([x, h - base - R(.3, 1) * amp]); x += R(step * .6, step * 1.4); } return p; };
+      // relief naturel : bruit lisse sur plusieurs échelles, avec des arêtes vives (bruit « en crête ») pour des sommets pointus et des vallées larges
+      const noise = octs => { const t = octs.map(([sp, wt, rg]) => { const v = []; for (let k = 0; k <= (w + 160) / sp + 3; k++) v.push(Math.random()); return [sp, wt, rg, v]; });
+        return x => { let s = 0, tw = 0; t.forEach(([sp, wt, rg, v]) => { const u = Math.abs(x + 60) / sp, i = Math.floor(u), fr = u - i, c = (1 - Math.cos(fr * Math.PI)) / 2; if (v[i + 1] === undefined) for (let k = v.length; k <= i + 1; k++) v.push(Math.random()); let n = v[i] * (1 - c) + v[i + 1] * c; if (rg) n = 1 - Math.abs(2 * n - 1); s += n * wt; tw += wt; }); return s / tw; }; };
+      const ridge = (base, amp, sc) => {
+        const n = noise([[sc * 2.6, 1, 0], [sc, .6, 1], [sc * .42, .28, 1], [sc * .16, .1, 0], [sc * .05, .035, 0]]), raw = [];
+        for (let x = -40; x <= w + 80; x += 4) raw.push([x, n(x)]);
+        const lo = Math.min(...raw.map(r => r[1])), hi = Math.max(...raw.map(r => r[1]));
+        return raw.map(([x, v]) => [x, h - base - amp * Math.pow((v - lo) / (hi - lo), 1.5)]);
+      };
       const path = pts => "M-40 " + h + " " + pts.map(([x, y]) => "L" + x.toFixed(1) + " " + y.toFixed(1)).join(" ") + " L" + (w + 80) + " " + h + "Z";
-      // face éclairée de chaque pic (côté du soleil) et neige ombrée
-      const lit = (pts, col, snowLine) => { let s = "", sn = "";
-        pts.forEach(([x, y], i) => { if (!i || i === pts.length - 1) return; const l = pts[i - 1], r = pts[i + 1];
-          if (y < l[1] && y < r[1]) { const bx = x + (r[0] - x) * .25, by = Math.max(l[1], r[1]);
-            s += "M" + x.toFixed(1) + " " + y.toFixed(1) + " L" + l[0].toFixed(1) + " " + l[1].toFixed(1) + " L" + bx.toFixed(1) + " " + (by + 30).toFixed(1) + "Z ";
-            if (y < snowLine) { const t = .26; sn += "M" + (x + (l[0] - x) * t).toFixed(1) + " " + (y + (l[1] - y) * t).toFixed(1) + " L" + x.toFixed(1) + " " + y.toFixed(1) + " L" + (x + (r[0] - x) * t).toFixed(1) + " " + (y + (r[1] - y) * t).toFixed(1) +
-              " L" + (x + (r[0] - x) * .1).toFixed(1) + " " + (y + (r[1] - y) * t * .6 + 4).toFixed(1) + " L" + (x + 2).toFixed(1) + " " + (y + 13).toFixed(1) + " L" + (x - 5).toFixed(1) + " " + (y + 8).toFixed(1) + "Z "; } } });
-        return '<path d="' + s + '" fill="' + col + '"/>' + (sn ? '<path d="' + sn + '" fill="url(#md-snow)"/>' : ""); };
-      const far = ridge(h * .40, h * .48, 120), mid = ridge(h * .30, h * .30, 90), near = ridge(h * .22, h * .14, 70);
+      // une bande qui suit l'arête vers le bas, d'épaisseur variable (pour les ombres, la lumière et la neige)
+      const band = (pts, i0, i1, thick) => { let d = ""; for (let i = i0; i <= i1; i++) d += (d ? " L" : "M") + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(1);
+        for (let i = i1; i >= i0; i--) d += " L" + pts[i][0].toFixed(1) + " " + (pts[i][1] + thick(i)).toFixed(1); return d + "Z "; };
+      // faces : à l'ombre quand la pente monte vers la droite (le soleil se couche à droite), au soleil sinon ; neige seulement au-dessus de la limite des neiges, bord déchiqueté
+      const relief = (id, pts, amp, snowLine, shadeOp, litCol) => {
+        const fine = noise([[26, 1, 0], [9, .5, 0]]); let sh = "", li = "", sn = "", gu = "";
+        const runs = sign => { const r = []; let st = -1; for (let i = 1; i < pts.length - 1; i++) { const sl = pts[i + 1][1] - pts[i - 1][1], ok = sign < 0 ? sl < -.4 : sl > .4;
+          if (ok && st < 0) st = i; if ((!ok || i === pts.length - 2) && st >= 0) { if (i - st > 2) r.push([st, i]); st = -1; } } return r; };
+        runs(-1).forEach(([i0, i1]) => { sh += band(pts, i0, i1, i => amp * (.35 + .4 * fine(pts[i][0] * .8)) * Math.min(1, (i - i0 + 1) / 10, (i1 - i + 1) / 10)); });
+        runs(1).forEach(([i0, i1]) => { li += band(pts, i0, i1, i => amp * (.18 + .22 * fine(pts[i][0] * .8)) * Math.min(1, (i - i0 + 1) / 10, (i1 - i + 1) / 10)); });
+        if (snowLine) { let st = -1; for (let i = 0; i < pts.length; i++) { const ok = pts[i][1] < snowLine;
+          if (ok && st < 0) st = i; if ((!ok || i === pts.length - 1) && st >= 0) { const i0 = st, i1 = ok ? i : i - 1;
+            if (i1 - i0 > 1) sn += band(pts, i0, i1, k => Math.max(0, snowLine - pts[k][1]) * (.32 + .4 * fine(pts[k][0] * 3)) + 2); st = -1; } } }
+        // ravines : quelques sillons sombres qui descendent des sommets
+        for (let i = 12; i < pts.length - 12; i++) { let top = true; for (let q = i - 12; top && q <= i + 12; q++) if (pts[q][1] < pts[i][1]) top = false;
+          if (!top) continue; for (let j = 0; j < 3; j++) { let x = pts[i][0] + R(-14, 14), y = pts[i][1] + R(6, 14), d = "M" + x.toFixed(1) + " " + y.toFixed(1); const dx = R(-.5, .5), len = amp * R(.15, .35);
+            for (let q = 0; q < 6; q++) { x += dx * len / 6 + R(-2.5, 2.5); y += len / 6; d += " L" + x.toFixed(1) + " " + y.toFixed(1); } gu += d + " "; } }
+        return '<clipPath id="md-c' + id + '"><path d="' + path(pts) + '"/></clipPath><g clip-path="url(#md-c' + id + ')">' + (sn ? '<path d="' + sn + '" fill="url(#md-snow)" filter="url(#md-soft1)"/>' : "") +
+          '<path d="' + li + '" fill="' + litCol + '" filter="url(#md-soft)"/>' +
+          '<path d="' + sh + '" fill="url(#md-shade)" opacity="' + shadeOp + '" filter="url(#md-soft)"/>' +
+          '<path d="' + gu + '" fill="none" stroke="#2a1424" stroke-width="1.4" stroke-linecap="round" opacity="' + (shadeOp * .3).toFixed(2) + '" filter="url(#md-soft1)"/></g>';
+      };
+      const far = ridge(h * .40, h * .48, w * .14), mid = ridge(h * .30, h * .30, w * .10), near = ridge(h * .22, h * .14, w * .07);
       // collines du premier plan et forêts de sapins (deux tons, avec un tronc)
       const hillY = x => h - h * .17 - Math.sin(x / w * Math.PI * 3 + 1) * h * .04 - Math.sin(x / w * Math.PI * 7) * h * .018;
       let hl = "", hill; for (let x = -10; x <= w + 10; x += 10) hl += (hl ? " L" : "M") + x + " " + hillY(x).toFixed(1);
@@ -3897,17 +3937,75 @@
         '<linearGradient id="md-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e2c2a"/><stop offset="1" stop-color="#4a3424"/></linearGradient>' +
         '<linearGradient id="md-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a24"/><stop offset=".3" stop-color="#34361c"/><stop offset="1" stop-color="#201c10"/></linearGradient>' +
         '<linearGradient id="md-snow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7ea"/><stop offset=".6" stop-color="#f3d9c0"/><stop offset="1" stop-color="#b9a0a8"/></linearGradient>' +
-        '<linearGradient id="md-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8a87a" stop-opacity="0"/><stop offset="1" stop-color="#e8a87a" stop-opacity=".35"/></linearGradient></defs>' +
-        '<path d="' + path(far) + '" fill="url(#md-far)" opacity=".75"/>' + lit(far, "rgba(255,214,170,.22)", h * .5) +
+        '<filter id="md-soft" x="-5%" y="-10%" width="110%" height="130%"><feGaussianBlur stdDeviation="4"/></filter><filter id="md-soft1" x="-5%" y="-10%" width="110%" height="130%"><feGaussianBlur stdDeviation=".8"/></filter>' +
+        '<linearGradient id="md-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1424"/><stop offset=".55" stop-color="#2a1424" stop-opacity=".6"/><stop offset="1" stop-color="#2a1424" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="md-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8a87a" stop-opacity="0"/><stop offset=".6" stop-color="#e8a87a" stop-opacity=".35"/><stop offset="1" stop-color="#e8a87a" stop-opacity="0"/></linearGradient></defs>' +
+        '<g opacity=".8"><path d="' + path(far) + '" fill="url(#md-far)"/>' + relief("f", far, h * .48, h * .4, .32, "rgba(255,214,170,.2)") + '</g>' +
         '<rect x="0" y="' + (h * .35).toFixed(0) + '" width="' + w + '" height="' + (h * .3).toFixed(0) + '" fill="url(#md-mist)"/>' +
-        '<path d="' + path(mid) + '" fill="url(#md-mid)"/>' + lit(mid, "rgba(255,190,140,.16)", h * .45) +
+        '<path d="' + path(mid) + '" fill="url(#md-mid)"/>' + relief("m", mid, h * .30, h * .52, .42, "rgba(255,190,140,.14)") +
         '<rect x="0" y="' + (h * .55).toFixed(0) + '" width="' + w + '" height="' + (h * .2).toFixed(0) + '" fill="url(#md-mist)" opacity=".7"/>' +
-        '<path d="' + path(near) + '" fill="url(#md-near)"/>' + lit(near, "rgba(255,180,120,.10)", 0) +
+        '<path d="' + path(near) + '" fill="url(#md-near)"/>' + relief("n", near, h * .14, 0, .45, "rgba(255,180,120,.09)") +
         '<path d="' + hill + '" fill="url(#md-hill)"/><path d="' + hl + '" fill="none" stroke="#8a8a3a" stroke-width="1.2" opacity=".55"/>' +
         '<path d="' + tT + '" fill="#3a2414"/><path d="' + tD + '" fill="#183020"/><path d="' + tL + '" fill="#2f5a34" opacity=".9"/>';
     }
-    drawMtn();
-    const onMtnResize = () => { if (!mtn.isConnected) return removeEventListener("resize", onMtnResize); drawMtn(); };
+    // Sol : tapis d'herbe dense (trois rangs de brins, pointes dorées par le couchant, quelques fleurs et trèfles),
+    // bord de motte avec racines et ombre portée, terre aux nuances irrégulières et au grain fin, mottes et pierres à demi enterrées
+    const gsv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gsv.setAttribute("class", "md-gsvg"); ground.appendChild(gsv); ground.classList.add("svg-on");
+    function drawGround() {
+      const Zg = SET.zoom || 1, r = ground.getBoundingClientRect(), w = Math.round(innerWidth / Zg), gh = Math.max(46, Math.round(r.height / Zg)), T = 14, h = gh + T;
+      gsv.setAttribute("viewBox", "0 0 " + w + " " + h); gsv.setAttribute("width", w); gsv.setAttribute("height", h);
+      const R = (a, b) => a + Math.random() * (b - a), f = n => n.toFixed(1), pick = a => a[Math.floor(Math.random() * a.length)];
+      const edge = x => T + Math.sin(x / 140) * 1.2 + Math.sin(x / 37 + 2) * .7;                        // niveau du sol
+      const lip = x => edge(x) + 5 + Math.sin(x / 23 + 1) * 1.3 + Math.sin(x / 7.3) * .8 + Math.sin(x / 3.1 + 4) * .5;   // dessous de la motte, déchiqueté
+      let top = "", lipD = "", lipS = ""; for (let x = 0; x <= w + 6; x += 3) { top += (top ? " L" : "M") + x + " " + f(edge(x)); }
+      for (let x = w + 6; x >= 0; x -= 3) lipD += " L" + x + " " + f(lip(x));
+      for (let x = 0; x <= w + 6; x += 3) lipS += (lipS ? " L" : "M") + x + " " + f(lip(x) + 1.5);
+      const soil = top + " L" + (w + 8) + " " + h + " L0 " + h + "Z", turf = top + lipD + "Z";
+      // taches de terre plus claires / plus sombres (floues) pour casser l'uniformité
+      let blot = ""; for (let k = 0; k < Math.round(w / 60); k++) blot += '<ellipse cx="' + f(R(0, w)) + '" cy="' + f(R(T + 10, h)) + '" rx="' + f(R(30, 90)) + '" ry="' + f(R(5, 12)) + '" fill="' + (Math.random() < .5 ? "#5a4526" : "#1a1108") + '" opacity="' + f(R(.25, .45)) + '"/>';
+      // racines qui pendent sous la motte
+      let roots = ""; for (let x = R(0, 10); x < w; x += R(6, 22)) { let y = lip(x) - .5, xx = x, d = "M" + f(xx) + " " + f(y); const n = 2 + Math.floor(R(0, 3)); for (let k = 0; k < n; k++) { xx += R(-1.6, 1.6); y += R(1.4, 3); d += " L" + f(xx) + " " + f(y); } roots += d + " "; }
+      // mottes de terre et petites pierres à demi enterrées (dessus éclairé, ombre dessous)
+      let clods = "", sh = "", hi = "";
+      for (let k = 0; k < Math.round(w / 9); k++) { const x = R(0, w), y = R(T + 9, h - 2), s = R(.6, 1.8) * (y - T) / gh + .4; let d = ""; const n = 5;
+        for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2, rr = s * R(1.2, 2.2); d += (q ? " L" : "M") + f(x + Math.cos(a) * rr * 1.4) + " " + f(y + Math.sin(a) * rr); } clods += d + "Z ";
+        hi += "M" + f(x - s * 1.2) + " " + f(y - s * .9) + " L" + f(x + s * 1.4) + " " + f(y - s * 1.3) + " "; }
+      let stones = ""; for (let k = 0; k < Math.round(w / 70); k++) { const x = R(0, w), y = R(T + 12, h - 4), rx = R(3, 7) * (.6 + (y - T) / gh * .6), ry = rx * R(.45, .65), c = pick(["#6f6452", "#7d705c", "#62584a", "#857864"]);
+        sh += '<ellipse cx="' + f(x - rx * .25) + '" cy="' + f(y + ry * .55) + '" rx="' + f(rx * 1.1) + '" ry="' + f(ry * .55) + '"/>';
+        stones += '<path d="M' + f(x - rx) + " " + f(y + ry * .3) + " Q" + f(x - rx * .9) + " " + f(y - ry) + " " + f(x + rx * .1) + " " + f(y - ry) + " Q" + f(x + rx * 1.05) + " " + f(y - ry * .8) + " " + f(x + rx) + " " + f(y + ry * .3) + 'Z" fill="' + c + '"/>' +
+          '<path d="M' + f(x - rx * .2) + " " + f(y - ry * .85) + " Q" + f(x + rx * .6) + " " + f(y - ry * .75) + " " + f(x + rx * .85) + " " + f(y - ry * .1) + '" stroke="#e2c9a0" stroke-width="' + f(Math.max(.6, rx * .18)) + '" fill="none" opacity=".45" stroke-linecap="round"/>'; }
+      // brins d'herbe : rang du fond (sombre), du milieu, de devant (clair) ; pointes dorées côté couchant
+      const blade = (x, y, bh, lean, wd) => "M" + f(x - wd) + " " + f(y) + " Q" + f(x + lean * .35) + " " + f(y - bh * .55) + " " + f(x + lean) + " " + f(y - bh) + " Q" + f(x + lean * .3 + wd * .6) + " " + f(y - bh * .5) + " " + f(x + wd) + " " + f(y) + "Z ";
+      let g1 = "", g2 = "", g3 = "", tips = "", dry = "", fl = "";
+      for (let x = 0; x < w; x += R(1.2, 2.6)) { const y = edge(x) + 2.5, wave = .5 + .5 * Math.sin(x / 47) * Math.sin(x / 13 + 1), bh = R(3, 7) + wave * 5;
+        g1 += blade(x, y, bh * 1.1, R(-2, 2), .8);
+        if (Math.random() < .55) { const lean = R(-2.5, 2.5), b2 = bh * R(.6, .95); g2 += blade(x + R(-1, 1), y + 1, b2, lean, .7); if (Math.random() < .3) tips += "M" + f(x + lean * .85) + " " + f(y + 1 - b2 * .88) + " L" + f(x + lean) + " " + f(y + 1 - b2) + " "; }
+        if (Math.random() < .3) g3 += blade(x + R(-1, 1), y + 2.5, bh * R(.35, .65), R(-2, 2), .65);
+        if (Math.random() < .025) dry += blade(x, y + 1, bh * R(1.1, 1.5), R(-3, 3), .55);
+        if (Math.random() < .012) { const c = pick(["#f4efe2", "#f2d25a", "#c9a3d9", "#f4efe2"]), fy = y - bh * R(.5, .9), fx = x + R(-1, 1);
+          fl += '<path d="M' + f(fx) + " " + f(y) + " L" + f(fx) + " " + f(fy) + '" stroke="#4f6a22" stroke-width=".5"/><circle cx="' + f(fx) + '" cy="' + f(fy) + '" r="1.25" fill="' + c + '"/><circle cx="' + f(fx) + '" cy="' + f(fy) + '" r=".45" fill="#e0a030"/>'; }
+        if (Math.random() < .01) { const cx = x, cy = y + 1; for (let q = 0; q < 3; q++) { const a = -Math.PI / 2 + q * 2.1; fl += '<circle cx="' + f(cx + Math.cos(a) * 1.3) + '" cy="' + f(cy + Math.sin(a) * .9) + '" r="1.1" fill="#5a7a26"/>'; } }
+      }
+      gsv.innerHTML = '<defs><linearGradient id="md-soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a1e"/><stop offset=".18" stop-color="#433219"/><stop offset=".55" stop-color="#352614"/><stop offset="1" stop-color="#1c130a"/></linearGradient>' +
+        '<linearGradient id="md-turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f7a28"/><stop offset=".5" stop-color="#3f5a1c"/><stop offset="1" stop-color="#2c3a14"/></linearGradient>' +
+        '<filter id="md-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1 .7" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .12  0 0 0 0 .08  0 0 0 0 .03  0 0 0 -1.7 1.1"/></filter>' +
+        '<filter id="md-grain2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".06 .25" numOctaves="3" seed="9"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .26  0 0 0 0 .14  0 0 0 2.2 -1.05"/></filter>' +
+        '<filter id="md-blot" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="md-sh" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter></defs>' +
+        '<path d="' + soil + '" fill="url(#md-soil)"/>' +
+        '<g filter="url(#md-blot)">' + blot + '</g>' +
+        '<rect x="0" y="' + T + '" width="' + w + '" height="' + gh + '" filter="url(#md-grain2)" opacity=".3"/>' +
+        '<rect x="0" y="' + T + '" width="' + w + '" height="' + gh + '" filter="url(#md-grain)" opacity=".6"/>' +
+        '<g fill="#120b05" opacity=".45" filter="url(#md-sh)">' + sh + '</g>' +
+        '<path d="' + clods + '" fill="#5c4628" opacity=".8"/><path d="' + hi + '" stroke="#8a7048" stroke-width=".7" opacity=".55" fill="none" stroke-linecap="round"/>' + stones +
+        '<path d="' + lipS + '" stroke="#0e0904" stroke-width="3" opacity=".45" fill="none" filter="url(#md-sh)"/>' +
+        '<path d="' + roots + '" stroke="#6a5030" stroke-width=".55" fill="none" opacity=".75" stroke-linecap="round"/>' +
+        '<path d="' + turf + '" fill="url(#md-turf)"/>' +
+        '<path d="' + g1 + '" fill="#34481a"/><path d="' + dry + '" fill="#9a8a48"/><path d="' + g2 + '" fill="#557326"/><path d="' + tips + '" stroke="#e8b864" stroke-width=".7" opacity=".7" stroke-linecap="round"/>' +
+        '<path d="' + g3 + '" fill="#7a9a34"/>' + fl +
+        '<rect x="0" y="' + (h - gh * .35) + '" width="' + w + '" height="' + f(gh * .35) + '" fill="url(#md-soil)" opacity=".35"/>';
+    }
+    drawMtn(); drawGround();
+    const onMtnResize = () => { if (!mtn.isConnected) return removeEventListener("resize", onMtnResize); drawMtn(); drawGround(); };
     addEventListener("resize", onMtnResize);
     const EAGLE = '<svg viewBox="0 0 60 24"><g class="wg"><path d="M30 12 Q19 1 2 5 Q12 7 17 9 Q10 9 6 11 Q19 11 30 14 Q41 11 54 11 Q50 9 43 9 Q48 7 58 5 Q41 1 30 12Z" fill="#3b2412"/></g>' +
       '<ellipse cx="29" cy="13" rx="8" ry="3" fill="#4a2c14"/><path d="M21 13 L15 11 L16 15Z" fill="#4a2c14"/>' +
@@ -4023,61 +4121,149 @@
     const alive = () => arena.isConnected;
     // Décor du fond : une moitié de château à gauche (porte et pont-levis, d'où sort le nain)
     // et une grotte à droite (d'où sort le gobelin)
-    const SVG_CASTLE = `<svg viewBox="0 -16 120 206"><defs><linearGradient id="md-st1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a7e70"/><stop offset=".7" stop-color="#6b6056"/><stop offset="1" stop-color="#4a423a"/></linearGradient>
-      <linearGradient id="md-st2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a8e80"/><stop offset=".5" stop-color="#857a6e"/><stop offset="1" stop-color="#5e554c"/></linearGradient>
-      <linearGradient id="md-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a5f8a"/><stop offset="1" stop-color="#14243a"/></linearGradient>
-      <linearGradient id="mdd-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a5e26"/><stop offset=".5" stop-color="#7c4a1a"/><stop offset="1" stop-color="#5a3410"/></linearGradient>
-      <radialGradient id="md-win"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient></defs>
-      <rect x="22" y="-14" width="1.6" height="26" fill="#3f2a14"/><path class="flag" d="M23.6 -13 L42 -8 L23.6 -3Z" fill="#b91c1c" style="transform-box:view-box;transform-origin:23.6px -8px"/>
-      <path d="M0 22 V8 H8 V14 H16 V8 H25 V14 H33 V8 H46 V170 H0Z" fill="url(#md-st1)"/><rect x="38" y="8" width="8" height="162" fill="#57504a"/>
-      <path d="M0 34 H46 M0 48 H46 M0 62 H46 M0 76 H46 M0 90 H46 M0 104 H46 M0 118 H46 M0 132 H46 M0 146 H46 M0 160 H46 M12 22 V34 M30 34 V48 M10 48 V62 M24 62 V76 M36 76 V90 M14 90 V104 M28 104 V118 M8 118 V132 M32 132 V146 M18 146 V160" stroke="#4a443e" stroke-width=".8" opacity=".7"/>
-      <rect x="18" y="44" width="4" height="15" rx="2" fill="#1c1410"/><rect x="18" y="86" width="4" height="15" rx="2" fill="#1c1410"/>
-      <path class="win" d="M13 138 V128 a7 7 0 0 1 14 0 V138Z" fill="#fbbf24" stroke="#3f3a36" stroke-width="1.5"/>
-      <path d="M46 170 V48 H54 V54 H62 V48 H70 V54 H78 V48 H86 V54 H94 V48 H102 V54 H110 V48 H120 V170Z" fill="url(#md-st2)"/>
-      <path d="M46 68 H120 M46 84 H120 M46 100 H120 M46 116 H120 M46 132 H120 M46 148 H120 M58 54 V68 M84 54 V68 M108 54 V68 M70 68 V84 M96 68 V84 M56 84 V100 M112 84 V100 M62 100 V116 M106 100 V116 M56 116 V132 M110 116 V132 M60 132 V148 M106 132 V148 M54 148 V165 M112 148 V165" stroke="#5a524b" stroke-width=".8" opacity=".75"/>
-      <rect x="100" y="70" width="4" height="13" rx="2" fill="#1c1410"/>
-      <path d="M66 166 V122 a17 17 0 0 1 34 0 V166Z" fill="#140d08"/>
-      <path d="M70 108 V116 M76 106 V115 M83 105 V114 M90 106 V115 M96 108 V116" stroke="#2f2925" stroke-width="2" stroke-linecap="round"/>
-      <path d="M63 166 V122 a20 20 0 0 1 40 0 V166" fill="none" stroke="#4a443e" stroke-width="3"/>
+    // Château plus réaliste : pierres de taille irrégulières (teintes variées), mâchicoulis, meurtrières en croix, socle évasé,
+    // lumière du couchant à droite, mousse et coulures, voussoirs autour de la porte ; pierres toujours les mêmes (tirage fixe)
+    const SVG_CASTLE = (() => {
+      let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, F = n => n.toFixed(1);
+      const stones = (x0, x1, y0, y1, rowH) => {   // assises de pierres décalées, chaque pierre un peu plus claire ou plus sombre
+        let s = "", m = "";
+        for (let y = y0, r = 0; y < y1; y += rowH, r++) { const hh = Math.min(rowH, y1 - y); let x = x0 - (r % 2 ? rn() * 6 + 3 : rn() * 3);
+          while (x < x1) { const ww = 8 + rn() * 8, xa = Math.max(x0, x), xb = Math.min(x1, x + ww), v = rn();
+            if (xb - xa > .8) s += '<rect x="' + F(xa + .3) + '" y="' + F(y + .3) + '" width="' + F(xb - xa - .6) + '" height="' + F(hh - .6) + '" rx=".6" fill="' + (v < .5 ? "#000" : "#fff") + '" opacity="' + F(Math.abs(v - .5) * .22) + '"/>';
+            m += "M" + F(xb) + " " + F(y) + " V" + F(y + hh) + " "; x += ww; }
+          m += "M" + F(x0) + " " + F(y) + " H" + F(x1) + " "; }
+        return s + '<path d="' + m + '" stroke="#2e2924" stroke-width=".55" opacity=".55"/>';
+      };
+      const merlons = (x0, x1, yTop, yBot, mw, gw) => { let d = ""; for (let x = x0; x < x1 - 1; x += mw + gw) d += "M" + F(x) + " " + yBot + " V" + yTop + " H" + F(Math.min(x1, x + mw)) + " V" + yBot + "Z "; return d; };
+      let streaks = ""; for (let k = 0; k < 9; k++) { const x = 3 + rn() * 112, y = (x < 44 ? 28 : 60) + rn() * 60; streaks += "M" + F(x) + " " + F(y) + " q" + F(rn() * 2 - 1) + " " + F(10 + rn() * 14) + " " + F(rn() * 2 - 1) + " " + F(20 + rn() * 26) + " "; }
+      let moss = ""; for (let k = 0; k < 16; k++) { const x = rn() * 118, y = 150 + rn() * 14; moss += '<ellipse cx="' + F(x) + '" cy="' + F(y) + '" rx="' + F(2 + rn() * 4) + '" ry="' + F(1 + rn() * 2) + '" fill="' + (rn() < .5 ? "#4d5a22" : "#5f6e2a") + '" opacity=".75"/>'; }
+      let vous = ""; for (let k = 0; k <= 10; k++) { const a = Math.PI + k * Math.PI / 10, c = Math.cos(a), s = Math.sin(a); vous += "M" + F(83 + c * 17) + " " + F(122 + s * 17) + " L" + F(83 + c * 22.5) + " " + F(122 + s * 22.5) + " "; }
+      return `<svg viewBox="0 -16 120 206"><defs><linearGradient id="md-st1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f4740"/><stop offset=".55" stop-color="#6f655a"/><stop offset="1" stop-color="#8f8270"/></linearGradient>
+      <linearGradient id="md-st2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a5148"/><stop offset=".6" stop-color="#7d7264"/><stop offset="1" stop-color="#94866f"/></linearGradient>
+      <linearGradient id="md-stv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf9a" stop-opacity=".16"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a120c" stop-opacity=".38"/></linearGradient>
+      <linearGradient id="mdd-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4520"/><stop offset=".5" stop-color="#7c4f24"/><stop offset="1" stop-color="#93622f"/></linearGradient>
+      <radialGradient id="md-win"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="md-gate" cx=".5" cy=".9" r=".9"><stop offset="0" stop-color="#2a1c12"/><stop offset="1" stop-color="#090605"/></radialGradient>
+      <clipPath id="md-ctw"><path d="M0 20 H44 V150 L48 166 H0Z"/></clipPath><clipPath id="md-cwl"><path d="M44 54 H120 V166 H44Z"/></clipPath></defs>
+      <rect x="22" y="-14" width="1.6" height="26" fill="#3f2a14"/><path class="flag" d="M23.6 -13 L42 -9.5 Q36 -8 42 -6.5 L23.6 -3Z" fill="#a31a1a" style="transform-box:view-box;transform-origin:23.6px -8px"/>
+      <path d="M44 166 V54 H116 V166Z" fill="url(#md-st2)"/>
+      <g clip-path="url(#md-cwl)">${stones(44, 116, 54, 166, 7.5)}</g>
+      <path d="${merlons(44, 116, 45, 54, 7, 5)}" fill="#7d7264"/><path d="${merlons(44, 116, 45, 54, 7, 5)}" fill="none" stroke="#2e2924" stroke-width=".6" opacity=".6"/>
+      <path d="M44 54 H116" stroke="#2a231d" stroke-width="1.4" opacity=".7"/>
+      <path d="M112 166 V45 H120 V166Z" fill="#9a8b74"/><path d="M112 45 V166" stroke="#2e2924" stroke-width=".7" opacity=".7"/>${stones(112, 120, 45, 166, 7.5)}
+      <rect x="100" y="70" width="3.2" height="12" rx="1.6" fill="#140e0a"/><rect x="99" y="74.5" width="5.2" height="2.4" fill="#140e0a"/>
+      <path d="M0 166 V20 H44 V150 L48 166Z" fill="url(#md-st1)"/>
+      <g clip-path="url(#md-ctw)">${stones(0, 48, 20, 166, 7)}</g>
+      <path d="M0 150 H44.5 M0 150.6 H44" stroke="#2a231d" stroke-width=".9" opacity=".5"/>
+      <path d="M-2 10 H46 V20 H-2Z" fill="#7a6f62"/>${stones(-2, 46, 10, 20, 5)}
+      <path d="M1 20 h3 v5 h-3Z M9 20 h3 v5 h-3Z M17 20 h3 v5 h-3Z M25 20 h3 v5 h-3Z M33 20 h3 v5 h-3Z M41 20 h3 v5 h-3Z" fill="#5a5148"/><rect x="-2" y="20" width="48" height="5" fill="#000" opacity=".28"/>
+      <path d="${merlons(-2, 46, 0, 10, 8, 6)}" fill="#81766a"/><path d="${merlons(-2, 46, 0, 10, 8, 6)}" fill="none" stroke="#2e2924" stroke-width=".6" opacity=".6"/>
+      <path d="M20 44 v16 M17 51 h6 M20 86 v16 M17 93 h6" stroke="#120c09" stroke-width="2.2" stroke-linecap="round"/>
+      <path class="win" d="M13 138 V128 a7 7 0 0 1 14 0 V138Z" fill="#f2b33a" stroke="#3a332d" stroke-width="1.6"/><path d="M20 121 V138 M13 131 H27" stroke="#3a332d" stroke-width="1"/>
+      <path d="${streaks}" stroke="#1d1712" stroke-width="1.6" opacity=".16" fill="none" stroke-linecap="round"/>
+      <rect x="0" y="0" width="48" height="166" fill="url(#md-stv)" clip-path="url(#md-ctw)" opacity=".9"/><rect x="44" y="40" width="76" height="126" fill="url(#md-stv)" clip-path="url(#md-cwl)" opacity=".9"/>
+      <path d="M43.6 20 V150 M115.6 54 V166 M45.6 10 V20" stroke="#ffcf9a" stroke-width="1" opacity=".28"/>
+      <path d="M66 166 V122 a17 17 0 0 1 34 0 V166Z" fill="url(#md-gate)"/>
+      <path d="M70 108 V116 M76 106 V115 M83 105 V114 M90 106 V115 M96 108 V116" stroke="#2f2925" stroke-width="2" stroke-linecap="round"/><path d="M68 112 H98" stroke="#2f2925" stroke-width="1.4"/>
+      <path d="M60.5 166 V122 a22.5 22.5 0 0 1 45 0 V166" fill="none" stroke="#857868" stroke-width="5.5"/><path d="${vous}" stroke="#3a332d" stroke-width=".7"/>
+      <path d="M60.5 166 V122 a22.5 22.5 0 0 1 45 0 V166" fill="none" stroke="#2e2924" stroke-width=".7" opacity=".7"/><path d="M66 166 V122 a17 17 0 0 1 34 0 V166" fill="none" stroke="#2e2924" stroke-width="1" opacity=".8"/>
       <rect x="57" y="118" width="3" height="10" fill="#3f2a14"/><rect x="106" y="118" width="3" height="10" fill="#3f2a14"/>
       <path class="torch" d="M58.5 118 C55 113 57 109 58.5 105 C60 109 62 113 58.5 118Z" fill="#f97316" style="transform-box:fill-box;transform-origin:50% 100%"/>
       <path class="torch" d="M107.5 118 C104 113 106 109 107.5 105 C109 109 111 113 107.5 118Z" fill="#f97316" style="transform-box:fill-box;transform-origin:50% 100%"/>
-      <rect x="0" y="165" width="120" height="5" fill="#4a443e"/>
-      <rect x="0" y="170" width="120" height="18" fill="url(#md-water)"/>
-      <path d="M6 177 q4 -3 8 0 M30 182 q4 -3 8 0 M100 178 q4 -3 8 0 M50 184 q4 -3 8 0" stroke="#93c5fd" stroke-width=".9" fill="none" opacity=".6"/>
+      ${moss}
+      <path d="M-2 164 H122 V171 H-2Z" fill="#5a5147"/><path d="M-2 164 H122" stroke="#9a8b74" stroke-width=".8" opacity=".6"/>${stones(-2, 122, 164, 171, 7)}<rect x="-2" y="169.6" width="124" height="1.6" fill="#000" opacity=".35"/>
       <circle cx="20" cy="131" r="16" fill="url(#md-win)"/><circle cx="58.5" cy="111" r="13" fill="url(#md-win)"/><circle cx="107.5" cy="111" r="13" fill="url(#md-win)"/>
-      <path d="M0 8 H46 M46 48 H120" stroke="#c9bba8" stroke-width="1" opacity=".5"/><path d="M8 175 h14 M40 180 h10 M90 176 h16" stroke="#ffd9a0" stroke-width=".8" opacity=".55"/>
       <g class="bridge" style="transform-box:view-box;transform-origin:83px 168px">
         <path d="M66 168 V122 a17 17 0 0 1 34 0 V168Z" fill="url(#mdd-wood)" stroke="#3f2a14" stroke-width="1.5"/>
         <path d="M72.8 108 V168 M79.6 105.5 V168 M86.4 105.5 V168 M93.2 108 V168" stroke="#4a2a0e" stroke-width="1"/>
-        <rect x="66" y="128" width="34" height="2.6" fill="#3f3a36"/><rect x="66" y="152" width="34" height="2.6" fill="#3f3a36"/>
+        <path d="M70 118 q2 4 0 8 M84 112 q-2 6 0 12 M95 130 q2 5 0 9 M76 146 q2 5 0 10" stroke="#5a3412" stroke-width=".6" fill="none" opacity=".7"/>
+        <rect x="66" y="128" width="34" height="2.6" fill="#3a3633"/><rect x="66" y="152" width="34" height="2.6" fill="#3a3633"/>
+        <circle cx="69" cy="129.3" r=".8" fill="#9a9490"/><circle cx="97" cy="129.3" r=".8" fill="#9a9490"/><circle cx="69" cy="153.3" r=".8" fill="#9a9490"/><circle cx="97" cy="153.3" r=".8" fill="#9a9490"/>
       </g></svg>`;
-    const SVG_CAVE = `<svg viewBox="0 0 120 120"><defs><linearGradient id="md-rk1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a8278"/><stop offset="1" stop-color="#4a4540"/></linearGradient>
-      <linearGradient id="md-rk2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b645c"/><stop offset="1" stop-color="#34302c"/></linearGradient>
-      <linearGradient id="md-moss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ab43a"/><stop offset="1" stop-color="#3a5a1e"/></linearGradient>
-      <radialGradient id="md-hole" cx=".5" cy=".85" r=".8"><stop offset="0" stop-color="#2a1a10"/><stop offset=".6" stop-color="#0c0806"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
-      <path d="M0 120 C4 80 22 52 52 40 C70 30 92 18 120 14 V120Z" fill="url(#md-rk1)"/>
-      <path d="M14 120 C18 92 36 70 60 60 C80 52 100 44 120 42 V120Z" fill="url(#md-rk2)"/>
-      <path d="M28 54 C44 42 70 30 120 14 V22 C96 26 72 38 52 48 C42 53 34 57 28 60Z" fill="url(#md-moss)"/>
-      <path d="M98 70 l6 -3 l5 4 M88 96 l7 -2 l4 5 M108 100 l5 -3" stroke="#3a3632" stroke-width="1.2" fill="none"/>
-      <path d="M22 116 C22 82 36 64 52 64 C68 64 82 82 82 116Z" fill="url(#md-hole)"/>
-      <path d="M22 116 C22 82 36 64 52 64 C68 64 82 82 82 116" fill="none" stroke="#2f2b27" stroke-width="3"/>
-      <path d="M35 72 L39 82 L42 70Z M48 65 L51 76 L55 65Z M61 67 L64 77 L67 71Z" fill="#8a827a"/>
+    })();
+    // Grotte plus réaliste : rocher à facettes et strates, entrée irrégulière et profonde, mousse et herbe sur le dessus,
+    // éboulis et herbes au pied qui s'enfoncent dans le sol (elle ne flotte plus)
+    const SVG_CAVE = `<svg viewBox="0 0 120 120"><defs><linearGradient id="md-rk1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6e655b"/><stop offset=".6" stop-color="#5a524a"/><stop offset="1" stop-color="#3a3530"/></linearGradient>
+      <linearGradient id="md-rk2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8272"/><stop offset="1" stop-color="#5e554b"/></linearGradient>
+      <linearGradient id="md-rkb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a120c" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="md-moss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a9a32"/><stop offset="1" stop-color="#3a5a1e"/></linearGradient>
+      <clipPath id="md-crk"><path d="M-2 121 C2 96 8 82 18 70 L26 58 L38 50 L50 41 L64 34 L78 24 L92 19 L106 12 L122 9 V121Z"/></clipPath>
+      <radialGradient id="md-hole" cx=".5" cy=".85" r=".8"><stop offset="0" stop-color="#22160e"/><stop offset=".55" stop-color="#0a0705"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
+      <path d="M-2 121 C2 96 8 82 18 70 L26 58 L38 50 L50 41 L64 34 L78 24 L92 19 L106 12 L122 9 V121Z" fill="url(#md-rk1)"/>
+      <path d="M50 41 L64 34 L78 24 L92 19 L106 12 L122 9 V58 L104 52 L92 58 L80 52 L66 56Z" fill="url(#md-rk2)" opacity=".85"/>
+      <path d="M86 58 L96 54 L104 52 L122 58 V88 L110 80 L100 84 L90 76Z" fill="#7a6e60" opacity=".6"/>
+      <path d="M18 70 L26 58 L38 50 L34 66 L24 76Z" fill="#4a433c" opacity=".8"/>
+      <path d="M62 44 C78 40 96 34 120 30 M70 60 C86 58 102 62 120 66 M92 86 C102 84 110 88 120 90 M30 62 C36 58 42 56 48 54" stroke="#2e2924" stroke-width=".8" fill="none" opacity=".55"/>
+      <path d="M86 44 l4 7 l-2 6 M104 66 l3 6 M96 96 l5 -2 l3 4 M110 100 l4 -3" stroke="#26211c" stroke-width="1" fill="none" opacity=".7"/>
+      <path d="M26 58 L38 50 L50 41 L64 34 L78 24 L92 19 L106 12 L122 9 V16 C104 19 92 24 80 30 C70 36 58 42 48 48 C40 53 32 58 27 62Z" fill="url(#md-moss)"/>
+      <path d="M30 57 l-1 -4 l2 3 l1 -5 l1 5 l2 -3 M56 41 l-1 -4 l2 3 l1 -5 l1 5 l2 -3 M84 25 l-1 -4 l2 3 l1 -5 l1 5 l2 -3 M108 14 l-1 -4 l2 3 l1 -5 l1 5 l2 -3" stroke="#8aad3a" stroke-width=".9" fill="none" stroke-linecap="round"/>
+      <path d="M40 54 q-3 8 -1 14 M62 42 q-2 9 0 15 M74 34 q2 7 0 12" stroke="#4d6a22" stroke-width="1.4" fill="none" opacity=".7" stroke-linecap="round"/>
+      <path d="M20 117 C19 100 24 86 31 77 C36 70 42 66 49 64 C55 62 62 64 68 70 C75 77 81 90 83 104 L84 117Z" fill="#2e2822"/>
+      <path d="M24 117 C23 101 28 88 34 80 C39 73 45 69 51 68 C57 67 63 70 67 75 C73 82 77 94 79 106 L80 117Z" fill="url(#md-hole)"/>
+      <path d="M36 77 L38 84 L41 75Z M50 68.5 L51.5 76 L54 68Z M63 72 L64.5 78 L66.5 74Z" fill="#3e3730"/>
       <g class="eyes" opacity="0"><ellipse cx="46" cy="98" rx="2.6" ry="1.7" fill="#facc15"/><ellipse cx="57" cy="98" rx="2.6" ry="1.7" fill="#facc15"/></g>
-      <rect x="0" y="116" width="120" height="4" fill="#3f3a36"/>
-      <ellipse cx="16" cy="116" rx="7" ry="3" fill="#6b6560"/><ellipse cx="88" cy="115" rx="5" ry="2.5" fill="#6b6560"/>
-      <circle cx="96" cy="111" r="4" fill="#e7e5e4"/><circle cx="94.6" cy="110.6" r="1" fill="#1c1917"/><circle cx="97.6" cy="110.6" r="1" fill="#1c1917"/>
-      <path d="M102 115 L112 113" stroke="#e7e5e4" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M31 77 C36 70 42 66 49 64 C55 62 62 64 68 70" stroke="#a09080" stroke-width="1" fill="none" opacity=".45"/>
+      <rect x="-2" y="80" width="124" height="41" fill="url(#md-rkb)" clip-path="url(#md-crk)"/>
+      <path d="M-2 121 L-2 112 C4 108 10 109 14 112 C17 108 22 108 24 113 L24 121Z" fill="#5e554b"/><path d="M2 110 C6 108 10 109 13 112" stroke="#9a8b78" stroke-width=".8" fill="none" opacity=".6"/>
+      <path d="M80 121 L80 114 C84 109 90 109 93 113 C96 110 101 111 102 115 L103 121Z" fill="#544c43"/><path d="M82 112 C85 110 89 110 92 113" stroke="#9a8b78" stroke-width=".8" fill="none" opacity=".6"/>
+      <path d="M104 121 L104 112 C108 106 116 106 122 110 V121Z" fill="#665c51"/>
+      <ellipse cx="30" cy="118" rx="3" ry="1.6" fill="#6b625a"/><ellipse cx="73" cy="118.5" rx="2.4" ry="1.3" fill="#6b625a"/><ellipse cx="98" cy="118" rx="2" ry="1.2" fill="#7a7066"/>
+      <circle cx="90" cy="114" r="4" fill="#e7e2d8"/><path d="M87.4 116 h5.2 v2.2 h-5.2Z" fill="#d9d2c4"/><circle cx="88.6" cy="113.6" r="1" fill="#1c1917"/><circle cx="91.4" cy="113.6" r="1" fill="#1c1917"/>
+      <path d="M95 118.5 L105 116.5" stroke="#e7e2d8" stroke-width="1.8" stroke-linecap="round"/>
+      
+      <path d="M2 121 l1 -5 l1 5 M6 121 l2 -6 l0 6 M12 121 l-1 -4 l2 4 M26 121 l1 -4 l1 4 M78 121 l1 -5 l1 5 M86 121 l2 -4 l0 4 M100 121 l1 -6 l1 6 M108 121 l-1 -5 l2 5 M116 121 l1 -4 l1 4" stroke="#6b8a2a" stroke-width="1" fill="none" stroke-linecap="round"/>
     </svg>`;
+    // Douve qui fait le tour du château : l'eau passe devant puis tourne à droite et repart derrière les remparts.
+    // Reflets du château, des torches et du couchant, scintillements, ronds de poissons, nénuphars, roseaux, feuilles qui dérivent, barque amarrée.
+    const SVG_MOAT = `<svg viewBox="0 -16 175 206"><defs>
+      <linearGradient id="md-mw" x1="0" y1="152" x2="0" y2="195" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a06a56"/><stop offset=".22" stop-color="#5e4442"/><stop offset=".45" stop-color="#2c3036"/><stop offset=".75" stop-color="#263840"/><stop offset="1" stop-color="#4a4c4c"/></linearGradient>
+      <linearGradient id="md-mrefl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14110e" stop-opacity=".75"/><stop offset="1" stop-color="#14110e" stop-opacity="0"/></linearGradient>
+      <radialGradient id="md-msun" cx="1" cy=".1" r="1"><stop offset="0" stop-color="#ffb070" stop-opacity=".45"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
+      <filter id="md-mb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1"/></filter>
+      <clipPath id="md-mclip"><path d="M-2 171 H117 V154 C127 154 139 157 148 163 C158 169 163 177 161 186 C160 191 152 194 140 194 H-2Z"/></clipPath></defs>
+      <path d="M117 152 C128 152 141 155 150 161.5 C160 168 166 177 163.5 187 C162 193 152 196.5 140 196.5" fill="none" stroke="#3a2c16" stroke-width="5"/>
+      <path d="M-2 171 H117 V154 C127 154 139 157 148 163 C158 169 163 177 161 186 C160 191 152 194 140 194 H-2Z" fill="url(#md-mw)"/>
+      <g clip-path="url(#md-mclip)">
+        <rect x="-2" y="150" width="180" height="46" fill="url(#md-msun)"/>
+        <path d="M0 171 H44 V186 H38 V190 H32 V186 H24 V190 H18 V186 H10 V190 H4 V186 H0Z" fill="url(#md-mrefl)"/>
+        <path d="M44 171 H116 V181 H110 V184 H104 V181 H98 V184 H92 V181 H86 V184 H80 V181 H74 V184 H68 V181 H62 V184 H56 V181 H50 V184 H44Z" fill="url(#md-mrefl)" opacity=".85"/>
+        <path d="M66 171 h34 v4 a17 7 0 0 1 -34 0Z" fill="#070504" opacity=".55"/>
+        <g class="md-flick" filter="url(#md-mb)"><path d="M20 172 v8 M58.5 172 v6 M107.5 172 v6" stroke="#ffb347" stroke-width="2.6" opacity=".6" stroke-linecap="round"/></g>
+        <g class="md-rip"><path d="M3 175 h9 M22 178 h7 M34 174.5 h6 M48 180 h12 M70 177 h8 M84 181 h10 M97 175.5 h7 M6 185 h14 M38 186.5 h10 M66 185 h12 M94 187 h8 M120 168 h9 M132 165 h7 M128 176 h10 M142 172 h8 M136 184 h9 M150 180 h6 M124 160 h6 M138 159.5 h5" stroke="#f3c48a" stroke-width=".6" opacity=".55" stroke-linecap="round"/></g>
+        <g class="md-glint"><path d="M126 163 h3 M141 168 h2.5 M152 175 h3 M131 180 h2 M146 186 h3 M112 183 h2 M88 189 h2.5 M135 157.5 h2" stroke="#fff1c8" stroke-width=".9" stroke-linecap="round"/></g>
+        <g class="md-glint md-glint2"><path d="M121 172 h2.5 M137 170 h3 M156 182 h2 M124 189 h3 M100 191 h2 M145 162 h2 M60 190 h2.5" stroke="#fff1c8" stroke-width=".9" stroke-linecap="round"/></g>
+        <ellipse class="md-ring" cx="30" cy="181" rx="3" ry=".9" fill="none" stroke="#f3d2a8" stroke-width=".5"/>
+        <ellipse class="md-ring md-ring2" cx="140" cy="178" rx="3" ry=".9" fill="none" stroke="#f3d2a8" stroke-width=".5"/>
+        <g class="md-leaf"><path d="M50 183 q2 -1.4 4 0 q-2 1.4 -4 0Z" fill="#b8863a"/><path d="M118 186 q1.6 -1.2 3.4 0 q-1.8 1.2 -3.4 0Z" fill="#9a6a2a"/></g>
+      </g>
+      <g class="md-boat"><path d="M131 167.5 Q143 170.5 155 167 L153 170.5 Q143 173 133 170.8Z" fill="#5a3418"/><path d="M131 167.5 Q143 170.5 155 167" stroke="#8a5a2c" stroke-width=".9" fill="none"/><path d="M137 168.9 v1.8 M143 169.4 v2 M149 168.9 v1.8" stroke="#3a200c" stroke-width=".6"/>
+        <path d="M136 170.5 l-6 2.6" stroke="#6a4420" stroke-width=".6"/><path d="M133 172 q8 2.4 20 -.4" stroke="#1a1410" stroke-width=".8" opacity=".35" fill="none"/></g>
+      <path d="M157 166 v-7" stroke="#4a2e14" stroke-width="1.3"/><path d="M155 167.5 Q156 165 157 162" stroke="#8a7a5a" stroke-width=".4" fill="none"/>
+      <g fill="#3f5a22"><ellipse cx="24" cy="187" rx="4.2" ry="1.3"/><ellipse cx="31" cy="189" rx="3" ry="1"/><ellipse cx="96" cy="186" rx="3.6" ry="1.2"/><ellipse cx="150" cy="186" rx="3.4" ry="1.1"/><ellipse cx="144" cy="189" rx="2.6" ry=".9"/></g>
+      <g fill="#4f6e28"><ellipse cx="25" cy="186.6" rx="2.4" ry=".6"/><ellipse cx="96.8" cy="185.6" rx="2" ry=".5"/><ellipse cx="150.6" cy="185.6" rx="1.8" ry=".5"/></g>
+      <path d="M24 187 l3.6 -1 M96 186 l3 -.9 M150 186 l3 -.8" stroke="#22300e" stroke-width=".5"/>
+      <g><path d="M28.6 185.2 l-1 -1.6 l1.6 .7 l.3 -1.8 l.8 1.6 l1.2 -1.2 l-.1 1.8 l1.5 -.4 l-1.2 1.3Z" fill="#f2c4d6"/><circle cx="29.9" cy="185" r=".55" fill="#f2c24a"/>
+        <path d="M148.6 184.2 l-1 -1.4 l1.5 .6 l.3 -1.6 l.8 1.4 l1.1 -1 l-.1 1.6 l1.3 -.4 l-1.1 1.2Z" fill="#f7f0f2"/><circle cx="149.8" cy="184" r=".5" fill="#f2c24a"/></g>
+      <path d="M117 152 C128 152 141 155 150 161.5 C160 168 166 177 163.5 187" fill="none" stroke="#5a6a26" stroke-width="1.6"/>
+      <path d="M126 152.5 l.6 -3 l.6 3 M134 153.6 l.8 -3.6 l.4 3.6 M142 156 l.4 -3 l1 3 M150 160.5 l.6 -3.4 l.6 3.4 M156 165 l.8 -3 l.4 3 M161 171 l.6 -3.6 l.6 3.6 M164 178 l.5 -3 l.7 3 M164.5 185 l.6 -3 l.6 3" stroke="#6f8a2e" stroke-width=".8" fill="none" stroke-linecap="round"/>
+      <g class="md-reed"><path d="M158 171 q1 -10 .3 -17 M161 174 q-.6 -11 .9 -19 M163.5 180 q.4 -8 -.6 -13 M154 166 q.4 -7 -.4 -11" stroke="#5f6a2a" stroke-width=".8" fill="none" stroke-linecap="round"/>
+        <rect x="157.6" y="152" width="1.5" height="5" rx=".75" fill="#5a3818"/><rect x="161" y="153" width="1.5" height="5.4" rx=".75" fill="#4d2f14"/><rect x="153.4" y="153.5" width="1.3" height="4" rx=".65" fill="#5a3818"/></g>
+      <g class="md-reed md-reed2"><path d="M2 193 q.5 -9 -.4 -15 M5 193 q-.4 -7 .5 -11 M8.5 193.5 q.3 -5 -.3 -8" stroke="#5f6a2a" stroke-width=".8" fill="none" stroke-linecap="round"/><rect x="1.2" y="176" width="1.3" height="4.4" rx=".65" fill="#5a3818"/></g>
+      <path d="M-2 194 C20 193.2 50 194.4 80 193.6 C100 193.2 125 194.2 140 194 C150 193.8 158 192 162 188 L170 196 V198 H-2Z" fill="#3f3119"/>
+      <path d="M-2 194 C20 193.2 50 194.4 80 193.6 C100 193.2 125 194.2 140 194 C150 193.8 158 192 162 188" stroke="#5a6a26" stroke-width="1.4" fill="none"/>
+      <path d="M3 194 l1 -4 l1 4 M12 194 l1.5 -5 l.5 5 M20 194 l-1 -3 l2 3 M44 194 l1 -4 l1 4 M52 194 l2 -3 l0 3 M86 194 l1 -4.4 l1 4.4 M112 194 l1 -5 l1 5 M120 194 l1 -3 l1 3 M128 194 l-1 -4 l2 4 M146 193 l1 -4 l1 4 M156 191 l1 -3.4 l1 3.4" stroke="#6f8a2e" stroke-width=".8" fill="none" stroke-linecap="round"/>
+    </svg>`;
+    const moat = document.createElement("div"); moat.className = "md-castle md-moat"; moat.innerHTML = SVG_MOAT;
     const castle = document.createElement("div"); castle.className = "md-castle"; castle.innerHTML = SVG_CASTLE;
     const cave = document.createElement("div"); cave.className = "md-cave"; cave.innerHTML = SVG_CAVE;
-    arena.insertBefore(cave, arena.firstChild); arena.insertBefore(castle, arena.firstChild);
+    arena.insertBefore(cave, arena.firstChild); arena.insertBefore(castle, arena.firstChild); arena.insertBefore(moat, arena.firstChild);
     castle.querySelector(".flag").animate([{ transform: "scaleY(1) skewY(0deg)" }, { transform: "scaleY(.8) skewY(6deg)" }, { transform: "scaleY(1) skewY(0deg)" }], { duration: 1400, iterations: Infinity });
     castle.querySelectorAll(".torch").forEach((t, i) => t.animate([{ transform: "scale(1,1)", opacity: 1 }, { transform: "scale(.8,1.15)", opacity: .85 }, { transform: "scale(1.1,.9)", opacity: 1 }], { duration: 500 + i * 130, iterations: Infinity, direction: "alternate" }));
     // Place le château et la grotte au fond, juste au-dessus du sol du duel ; renvoie les points de sortie
     function scene(L) {
-      const p = .48 * L.s, h = 80 * L.s, feet = laneY(L) + h * .95, base = feet - 14 * L.s;
+      const p = .48 * L.s, h = 80 * L.s, gr = ground.getBoundingClientRect(), base = gr.height ? gr.top / Z() + 3 * p : laneY(L) + h * .95 - 14 * L.s;   // posés sur le sol (plus de décalage selon la taille de la fenêtre)
       castle.style.width = (120 * p) + "px"; castle.style.height = (206 * p) + "px"; castle.style.top = (base - 182 * p) + "px";
+      moat.style.width = (175 * p) + "px"; moat.style.height = (206 * p) + "px"; moat.style.top = (base - 182 * p) + "px";
       cave.style.width = (120 * p) + "px"; cave.style.height = (120 * p) + "px"; cave.style.top = (base - 116 * p) + "px";
       cave.style.left = (W() - 120 * p) + "px";
       return { gateX: 83 * p, caveX: W() - 120 * p + 52 * p, base, right: 120 * p };
@@ -5287,6 +5473,7 @@
     { v: "2026.12.12.2", l: ["✨ De petites lucioles près de la rive la nuit", "🌙 Nuit plus sombre, avec une lumière douce autour de la barque", "💧 Reflets du lac corrigés : la forêt se reflète à toute heure", "🚣 La barque fait demi-tour naturellement", "🌅 Lumière plus douce : plus de changements brusques de couleur"] },
     { v: "2026.12.12.3", l: ["⏱️ Le message de mise à jour attend que vous reveniez sur l'application pour s'afficher"] },
     { v: "2026.12.13.1", l: ["✍️ Signature de l'auteur, King Sama, sous les Paramètres"] },
+    { v: "2026.12.13.2", l: ["🏔️ Thème Médiéval : montagnes plus naturelles (crêtes, ombres, neige sur les sommets)", "🏰 Château plus réaliste (pierres taillées, mâchicoulis, meurtrières, porte en arc)", "🪨 Grotte du gobelin plus réaliste, bien posée sur le sol", "🌱 Nouveau sol : herbe dense avec fleurs, racines, terre et pierres", "💧 La douve fait le tour du château : reflets, nénuphars, roseaux, barque et ronds de poissons"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
