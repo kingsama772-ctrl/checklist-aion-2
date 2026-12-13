@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.13.4">
+<meta name="aion2-version" content="2026.12.13.5">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -741,6 +741,13 @@
   .md-ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(9vh / var(--zf, 1)); min-height: 46px; background: linear-gradient(180deg, rgba(90,60,30,0), rgba(90,60,30,.35) 30%, rgba(60,38,18,.6)); border-top: 1px dashed rgba(232,195,114,.15); }
   .md-mtn { position: absolute; left: 0; bottom: 0; display: block; pointer-events: none; }
   .md-clouds { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  /* Décor figé (économie maximale ou pendant le jeu) : toutes les animations du décor s'arrêtent net */
+  html.deco-frozen .deco-layer, html.deco-frozen .deco-layer *, html.deco-frozen .nz, html.deco-frozen .np, html.deco-frozen .nr, html.deco-frozen .nb { animation-play-state: paused !important; }
+  /* Économie : moitié moins d'éléments animés, effets continus coûteux arrêtés */
+  html.deco-eco .deco-layer .dstar:nth-of-type(2n), html.deco-eco .deco-layer .gx-star:nth-of-type(2n), html.deco-eco .deco-layer .nt-leaf:nth-of-type(2n),
+  html.deco-eco .deco-layer .nt-ff:nth-of-type(2n), html.deco-eco .deco-layer .md-cloud:nth-of-type(2n), html.deco-eco .deco-layer .dfee:nth-of-type(2n),
+  html.deco-eco .deco-layer .fe-orb:nth-of-type(2n), html.deco-eco .deco-layer .md-eagle:nth-of-type(2n) { display: none !important; }
+  html.deco-eco .deco-layer .nx-grid, html.deco-eco .deco-layer .nx-haze { animation-play-state: paused !important; }
   .md-cloud { position: absolute; left: 0; top: 0; will-change: transform; }
   .md-cloud img { display: block; }
   .md-eagle { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -1416,7 +1423,7 @@
   let decoReady = false;   // le décor animé démarre une fois la page prête
   let decoSig = null;      // réglages qui changent le décor : seuls eux le recréent
   const decoKey = () => [SET.look, SET.zoom, SET.anim, SET.deco].join("|");
-  const SET = { look: "sombre", zoom: 1, hideDone: false, fw: true, sound: true, vol: 60, deco: true, cb: "aucun", top: true, topPlus: true, anim: "auto" };   // « Toujours au premier plan » activé de base
+  const SET = { look: "sombre", zoom: 1, hideDone: false, fw: true, sound: true, vol: 60, deco: true, cb: "aucun", top: true, topPlus: true, anim: "auto", eco: "full", gamePause: true };   // « Toujours au premier plan » activé de base
   // Clavier coupé : les touches n'agissent jamais sur l'application, sauf pour écrire dans une case (prix, quantités, valeurs).
   // Ainsi, une touche du jeu tapée alors que l'application a encore le focus ne change rien.
   const kbGate = e => {
@@ -1435,6 +1442,8 @@
   if (["aucun", "protan", "deutan", "tritan"].indexOf(SET.cb) < 0) SET.cb = "aucun";
   if (["auto", "on"].indexOf(SET.anim) < 0) SET.anim = "auto";
   if (typeof SET.topPlus !== "boolean") SET.topPlus = true;
+  if (["full", "eco", "max"].indexOf(SET.eco) < 0) SET.eco = "full";
+  if (typeof SET.gamePause !== "boolean") SET.gamePause = true;
   const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) {} };
   // Windows demande moins d'animations ? On suit, sauf si « Animations : toujours activées » est choisi dans les Paramètres
   const WIN_REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -1456,7 +1465,9 @@
     if (SET.cb === "aucun") r.removeAttribute("data-cb"); else r.setAttribute("data-cb", SET.cb);
     document.body.classList.toggle("hide-done", !!SET.hideDone);
     document.body.classList.toggle("no-deco", !SET.deco);
+    r.classList.toggle("deco-eco", SET.eco !== "full");
     if (decoReady && decoKey() !== decoSig) decoStart();   // les autres réglages (son, feux…) ne relancent plus le décor
+    decoFreezeSync();
   };
   applySet();
   // Petit son de victoire, fabriqué sur place (aucun fichier, aucune connexion)
@@ -2809,6 +2820,23 @@
     return Array.from(root.querySelectorAll(".lg1, .lg2")).map((g, i) => g.animate([{ transform: "rotate(" + (i ? -a : a) + "deg)" }, { transform: "rotate(" + (i ? a : -a) + "deg)" }], { duration: step, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
   }
   function decoSky(layer, cls) { const d = document.createElement("div"); d.className = "deco-sky " + cls; layer.insertBefore(d, layer.firstChild); return d; }
+  // Qualité du décor / pause pendant le jeu : le décor peut être « figé » (tout s'arrête net, rien n'est recalculé, il reste affiché)
+  var decoFrozen;   // « var » sans valeur de départ : le premier réglage appliqué (plus haut dans la page) n'est pas effacé ensuite
+  function inDeco(el) { return !!(el && el.closest && el.closest(".deco-layer")); }
+  function setDecoFreeze(on) {
+    if (on === decoFrozen) return; decoFrozen = on;
+    document.documentElement.classList.toggle("deco-frozen", on);
+    document.getAnimations().forEach(a => {
+      if (typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation) return;   // celles-là sont arrêtées par la feuille de style
+      if (!a.effect || !inDeco(a.effect.target)) return;
+      if (on) { if (a.playState === "running") { a._fz = 1; a.pause(); } } else if (a._fz) { a._fz = 0; a.play(); }
+    });
+  }
+  { const anim0 = Element.prototype.animate;   // une animation du décor lancée pendant le gel démarre déjà en pause
+    Element.prototype.animate = function (...args) { const a = anim0.apply(this, args); if (decoFrozen && inDeco(this)) { a._fz = 1; a.pause(); } return a; }; }
+  function decoFreezeSync() { setDecoFreeze(SET.eco === "max" || (SET.gamePause && !document.hasFocus())); }
+  addEventListener("blur", () => setTimeout(decoFreezeSync, 0)); addEventListener("focus", decoFreezeSync);
+  document.addEventListener("visibilitychange", decoFreezeSync);
   function decoStart() {
     decoSig = decoKey();
     clearTimeout(decoTimer);
@@ -3257,6 +3285,7 @@
     };
     newTarget();
     const wakeMark = (lx, k) => {   // sillage : traînées qui s'écartent en V derrière la barque et s'effacent
+      if (SET.eco === "eco" && Math.random() < .6) return;   // économie : moins de ronds et de sillages dans l'eau
       const e = document.createElementNS(NS, "ellipse"), cx = x + dir * lx * SC;
       e.setAttribute("cx", f(cx)); e.setAttribute("cy", f(Y + .8)); e.setAttribute("fill", "none"); e.setAttribute("stroke", "rgba(232,214,188,.32)"); e.setAttribute("stroke-width", ".7");
       rip.appendChild(e);
@@ -3275,6 +3304,7 @@
     };
     // petits poissons qui sautent hors de l'eau, ici et là sur le lac (plus petits au loin)
     const ring = (gx, gy, r, k) => {
+      if (SET.eco === "eco" && Math.random() < .6) return;   // économie : moins de ronds et de sillages dans l'eau
       const e = document.createElementNS(NS, "ellipse"); e.setAttribute("cx", f(gx)); e.setAttribute("cy", f(gy)); e.setAttribute("fill", "none"); e.setAttribute("stroke", "rgba(240,220,190,.5)"); e.setAttribute("stroke-width", f(.4 + k * .5));
       rip.appendChild(e);
       e.animate([{ rx: "1px", ry: ".4px", opacity: 1 }, { rx: f(r) + "px", ry: f(r * .2) + "px", opacity: 0 }], { duration: 1400, easing: "ease-out" }).onfinish = () => e.remove();
@@ -3361,6 +3391,7 @@
         '<circle cx="4.4" cy="-5.7" r=".35" fill="#111"/><path d="M5.4,-5.2 Q7,-5.3 7.1,-4.7 Q6.3,-4.4 5.4,-4.6 Z" fill="#c98a2a"/>'
     };
     const vWake = (gx, gy, k, d) => {   // petit sillage en V derrière un canard
+      if (SET.eco === "eco" && Math.random() < .6) return;   // économie : moins de ronds et de sillages dans l'eau
       const e = document.createElementNS(NS, "path");
       e.setAttribute("d", "M" + f(gx) + "," + f(gy) + " l" + f(-d * 5 * k) + "," + f(-1.2 * k) + " M" + f(gx) + "," + f(gy) + " l" + f(-d * 5 * k) + "," + f(1.4 * k));
       e.setAttribute("stroke", "rgba(236,224,200,.45)"); e.setAttribute("stroke-width", f(.35 + .3 * k)); e.setAttribute("fill", "none"); e.setAttribute("stroke-linecap", "round");
@@ -3444,6 +3475,7 @@
     setTimeout(birds, 4000 + Math.random() * 8000);
     setTimeout(ducks, 9000 + Math.random() * 15000);
     const ripple = (lx, big) => {   // ronds dans l'eau, posés dans le paysage (ils restent sur place quand la barque avance)
+      if (SET.eco === "eco" && Math.random() < .6) return;   // économie : moins de ronds et de sillages dans l'eau
       const e = document.createElementNS(NS, "ellipse");
       e.setAttribute("cx", f(x + dir * lx * SC)); e.setAttribute("cy", Y + 1); e.setAttribute("fill", "none"); e.setAttribute("stroke", "rgba(240,215,180,.5)"); e.setAttribute("stroke-width", ".8");
       rip.appendChild(e);
@@ -3457,6 +3489,8 @@
     let lastStroke = 0, lastWake = 0, lastRest = 0; let lastFl = "", haloOn = false, lastHS = 0;
     const frame = now => {
       if (decoLayer !== layer || !box.isConnected) { removeEventListener("resize", fit); wsv.remove(); return; }
+      if (decoFrozen) { lastNow = now; setTimeout(() => requestAnimationFrame(frame), 250); return; }   // décor figé : rien n'est recalculé
+      if (now - lastNow < (SET.eco === "eco" ? 48 : 30)) { requestAnimationFrame(frame); return; }   // économie : la barque est redessinée 30 fois par seconde (mouvement lent, aucune différence visible)
       const dt = Math.min(50, now - lastNow) / 1000; lastNow = now; T += dt;
       const xPrev = x;
       const bobY = Math.sin(now / 1100) * .9 + Math.sin(now / 470) * .3, tilt = Math.sin(now / 1500) * .9;
@@ -3468,9 +3502,9 @@
         // la pale décrit un ovale : elle plonge et tire lentement dans l'eau, puis remonte et revient plus vite
         const th0 = (phase % 1) * Math.PI * 2; phase += dt * .62 * (Math.sin(th0) > 0 ? .75 : 1.4);
         const th = (phase % 1) * Math.PI * 2, c = phase % 1;
-        oarA = 150 + Math.cos(th) * 18; oarDip = Math.sin(th) * 6; lean = Math.cos(th) * 2.6;
+        oarA = 150 - Math.cos(th) * 18; oarDip = Math.sin(th) * 6; lean = -Math.cos(th) * 2.6;   // pale dans l'eau : elle part vers l'avant et tire vers l'arrière
         x = x0 + (target - x0) * p + dir * Math.sin(phase * Math.PI * 2) * .6 * Math.sin(u * Math.PI);
-        if (c > .02 && c < .1 && now - lastStroke > 700 && u < .97) { lastStroke = now; const bl = -2 + Math.cos(168 * d2r) * 52; ripple(bl, false); splash(bl); }
+        if (c > .02 && c < .1 && now - lastStroke > 700 && u < .97) { lastStroke = now; const bl = -2 + Math.cos(132 * d2r) * 52; ripple(bl, false); splash(bl); }
         if (u >= 1) { x = target; go("cast"); }
         rodA = 172;
       } else if (st === "turn") {   // demi-tour : il rame d'un seul côté et la barque pivote sur place (vue de profil, elle s'affine puis se retourne)
@@ -3478,7 +3512,7 @@
         const u = Math.min(1, T / 3.2), e = ease(u);
         face = -dir * Math.cos(Math.PI * e);
         const th0 = (phase % 1) * Math.PI * 2; phase += dt * .62 * (Math.sin(th0) > 0 ? .75 : 1.4);
-        const th = (phase % 1) * Math.PI * 2; oarA = 150 + Math.cos(th) * 18; oarDip = Math.sin(th) * 6; lean = Math.cos(th) * 2.6;
+        const th = (phase % 1) * Math.PI * 2; oarA = 150 - Math.cos(th) * 18; oarDip = Math.sin(th) * 6; lean = -Math.cos(th) * 2.6;   // pale dans l'eau : elle part vers l'avant et tire vers l'arrière
         if (Math.random() < dt * 1.6) ripple(-30 + Math.random() * 60, false);
         rodA = 172;
         if (u >= 1) { face = dir; phase = 0; go("row"); }
@@ -3798,7 +3832,8 @@
       let lastFast = 0, curA = "", curB = "";
       const apply = now => {
         if (decoLayer !== layer || !bg.isConnected) { removeEventListener("resize", fit); removeEventListener("resize", fitFF); return; }
-        requestAnimationFrame(apply);
+        setTimeout(() => requestAnimationFrame(apply), decoFrozen ? 400 : SET.eco === "eco" ? 200 : 55);
+        if (decoFrozen) return;   // économie : le cycle jour / nuit (5 minutes) est mis à jour ~15 fois par seconde, ça suffit largement
         const t = (Date.now() % CYCLE) / CYCLE; let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++;
         const A = K[i], B = K[i + 1], u = (t - A.t) / (B.t - A.t || 1);   // progression régulière (sans ralentir ni accélérer à chaque étape)
         // fondu : la phase de départ est en dessous et pleine, celle d'arrivée par-dessus et de plus en plus visible
@@ -3850,7 +3885,7 @@
       for (let i = 0; i <= 10; i++) { const u = i / 10; steps.push({ transform: "translate(" + f(x + drift * u + Math.sin(u * Math.PI * 3) * sway) + "px," + f(y0 + (h + 80 - y0) * u) + "px) rotate(" + f(r0 + spin * u) + "deg) rotateX(" + f(Math.sin(u * Math.PI * 5) * 55) + "deg)" }); }
       return lf.animate(steps, { duration: dur, easing: "linear" });
     };
-    for (let k = 0; k < 18; k++) {
+    for (let k = 0; k < 11; k++) {   // économie : 11 feuilles qui tombent au lieu de 18
       const lf = mkLeaf(k);
       const fall = () => {
         if (!lf.isConnected || decoLayer !== layer) return;
@@ -5166,6 +5201,8 @@
       cyc(CBS, SET.cb, "cb", "Daltonisme <small>· couleurs adaptées</small>") +
       cyc(ZOOMS, SET.zoom, "zoom", "Taille de l\'affichage") +
       cyc([["auto", "Suivre Windows"], ["on", "Toujours activées"]], SET.anim, "anim", "Animations <small>· livre, feux, décor" + (WIN_REDUCED ? " · Windows en demande moins" : "") + "</small>") +
+      cyc([["full", "Complète"], ["eco", "🍃 Économie"], ["max", "🧊 Économie maximale <small>· décor figé</small>"]], SET.eco, "eco", "Qualité du décor <small>· consommation</small>") +
+      '<div class="srow tight">' + tog("gamePause", "⏸️ Figer le décor pendant que je joue <small>· quand vous cliquez dans le jeu</small>") + '</div>' +
       '<div class="srow tight">' + tog("deco", "Animations du décor (galaxie, fées, duel, voitures…)") + tog("fw", "Feux d'artifice") + tog("hideDone", "Masquer ce qui est terminé") + '</div>' +
       '<h3 class="sgrp">🪟 Application</h3>' +
       '<div class="srow tight">' + tog("top", "📌 Toujours au premier plan (par-dessus le jeu)" + (IS_PC ? "" : " <small>· fonctionne dans l'application PC</small>")) + tog("topPlus", "🔁 Premier plan renforcé <small>· revient devant le jeu tout seul (chargements, donjons, retour Windows)</small>") +
@@ -5641,6 +5678,7 @@
     { v: "2026.12.13.2", l: ["🏔️ Thème Médiéval : montagnes plus naturelles (crêtes, ombres, neige sur les sommets)", "🏰 Château plus réaliste (pierres taillées, mâchicoulis, meurtrières, porte en arc)", "🪨 Grotte du gobelin plus réaliste, bien posée sur le sol", "🌱 Nouveau sol : herbe dense avec fleurs, racines, terre et pierres", "💧 La douve fait le tour du château : reflets, nénuphars, roseaux, barque et ronds de poissons"] },
     { v: "2026.12.13.3", l: ["☁️ Thème Médiéval : des nuages dorés par le couchant dérivent dans le ciel", "🧔 Nain, 👺 gobelin et 🐉 dragon redessinés, beaucoup plus réalistes", "⚔️ Combats plus fluides : marche, coups, chutes, vol du dragon et tir du canon"] },
     { v: "2026.12.13.4", l: ["✅ Le message de mise à jour reste affiché jusqu'à ce que vous cliquiez sur OK"] },
+    { v: "2026.12.13.5", l: ["🍃 Nouveau réglage « Qualité du décor » : Complète, Économie ou Économie maximale (décor figé)", "⏸️ Le décor se fige tout seul pendant que vous jouez, et repart quand vous revenez", "🛶 Thème Nature : le pêcheur rame dans le bon sens, et le décor consomme moins"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
