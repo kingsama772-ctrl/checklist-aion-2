@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.13.3">
+<meta name="aion2-version" content="2026.12.13.4">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -548,7 +548,8 @@
   #majbar.majok { top: 50%; bottom: auto; translate: -50% -50%; width: auto; max-width: calc(100% - 24px); padding: 16px 26px; border-radius: 18px; border-width: 2px; font: 800 1.15rem var(--sans); box-shadow: 0 0 0 100vmax rgba(5,6,12,.35), 0 20px 60px -10px #000; animation: majin .35s ease-out; transition: opacity .5s, scale .5s; }
   @keyframes majin { from { opacity: 0; scale: .85; } }
   #majbar.majok.bye { opacity: 0; scale: .9; }
-  #majbar.majok { cursor: pointer; max-width: min(560px, calc(100% - 24px)); }
+  #majbar.majok { max-width: min(560px, calc(100% - 24px)); }
+  #majbar .mk-ok { display: block; margin: 14px auto 0; min-width: 160px; padding: 10px 28px; font: 800 1.1rem var(--sans); }
   #majbar .mk-l { list-style: none; margin: 10px 0 0; padding: 0; text-align: left; font: 700 1rem/1.45 var(--sans); }
   #majbar .mk-l li { padding: 3px 0; }
   #majbar .mk-bar { height: 5px; margin-top: 12px; border-radius: 3px; background: color-mix(in srgb, var(--emerald) 18%, transparent); overflow: hidden; }
@@ -5639,6 +5640,7 @@
     { v: "2026.12.13.1", l: ["✍️ Signature de l'auteur, King Sama, sous les Paramètres"] },
     { v: "2026.12.13.2", l: ["🏔️ Thème Médiéval : montagnes plus naturelles (crêtes, ombres, neige sur les sommets)", "🏰 Château plus réaliste (pierres taillées, mâchicoulis, meurtrières, porte en arc)", "🪨 Grotte du gobelin plus réaliste, bien posée sur le sol", "🌱 Nouveau sol : herbe dense avec fleurs, racines, terre et pierres", "💧 La douve fait le tour du château : reflets, nénuphars, roseaux, barque et ronds de poissons"] },
     { v: "2026.12.13.3", l: ["☁️ Thème Médiéval : des nuages dorés par le couchant dérivent dans le ciel", "🧔 Nain, 👺 gobelin et 🐉 dragon redessinés, beaucoup plus réalistes", "⚔️ Combats plus fluides : marche, coups, chutes, vol du dragon et tir du canon"] },
+    { v: "2026.12.13.4", l: ["✅ Le message de mise à jour reste affiché jusqu'à ce que vous cliquiez sur OK"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -5651,32 +5653,13 @@
     try { localStorage.setItem(NV_KEY, PAGE_V); } catch (e) {}
     return list.flatMap(n => n.l);
   }
-  // Message « mise à jour » : le temps ne compte qu'une fois la fenêtre visible et le message affiché ; un clic le ferme
+  // Message « mise à jour » : il reste affiché tant qu'on n'a pas cliqué sur « OK » (aucune disparition automatique)
   function showMajOk(t, apercu) {
-    const apercuEnApp = !apercu && navigator.userAgent.includes("Electron");   // vraie application PC : on exige qu'elle soit au premier plan
     const lines = nouveautes(apercu);
     if (lines.length) { const ul = document.createElement("ul"); ul.className = "mk-l"; lines.forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); }); t.appendChild(ul); }
-    const dur = Math.min(15000, 6000 + 2000 * lines.length);
-    const bar = document.createElement("div"); bar.className = "mk-bar"; bar.innerHTML = "<i></i>"; t.appendChild(bar);
-    const sm = document.createElement("small"); sm.textContent = "Cliquez pour fermer"; t.appendChild(sm);
-    let done = false, timer = 0;
-    const bye = () => { if (done) return; done = true; clearTimeout(timer); t.classList.add("bye"); setTimeout(() => t.remove(), 600); };
-    t.addEventListener("click", bye);
-    const go = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (done) return;
-      const i = bar.firstChild; i.style.transitionDuration = dur + "ms"; i.style.width = "0%";
-      timer = setTimeout(bye, dur);
-    }));
-    // le compte à rebours ne démarre que quand vous regardez vraiment l'application : fenêtre visible ET active (au premier plan)
-    // (dans l'atelier / un aperçu, où la page n'a jamais le focus, on se contente de « visible »)
-    const vue = () => document.visibilityState === "visible" && (document.hasFocus() || !apercuEnApp);
-    const attendre = () => {
-      if (done) return;
-      if (vue()) { removeEventListener("focus", attendre); document.removeEventListener("visibilitychange", attendre); clearInterval(tk); setTimeout(go, 400); }
-    };
-    const tk = setInterval(attendre, 700);
-    addEventListener("focus", attendre); document.addEventListener("visibilitychange", attendre);
-    attendre();
+    const ok = document.createElement("button"); ok.type = "button"; ok.className = "btn q-bub mk-ok"; ok.textContent = "OK"; t.appendChild(ok);
+    let done = false;
+    ok.addEventListener("click", e => { e.stopPropagation(); if (done) return; done = true; t.classList.add("bye"); setTimeout(() => t.remove(), 600); });
   }
   window.aion2NouvApercu = () => { const old = document.getElementById("majbar"); if (old) old.remove(); const t = document.createElement("div"); t.id = "majbar"; t.className = "majok"; t.setAttribute("role", "status"); t.innerHTML = '<span class="mk-t">✅ Checklist Aion 2 mise à jour</span>'; document.body.appendChild(t); showMajOk(t, true); };
   window.aion2Maj = (type, v) => {
