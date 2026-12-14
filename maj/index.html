@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.14.1">
+<meta name="aion2-version" content="2026.12.14.2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -548,7 +548,9 @@
   #majbar.majok { top: 50%; bottom: auto; translate: -50% -50%; width: auto; max-width: calc(100% - 24px); padding: 16px 26px; border-radius: 18px; border-width: 2px; font: 800 1.15rem var(--sans); box-shadow: 0 0 0 100vmax rgba(5,6,12,.35), 0 20px 60px -10px #000; animation: majin .35s ease-out; transition: opacity .5s, scale .5s; }
   @keyframes majin { from { opacity: 0; scale: .85; } }
   #majbar.majok.bye { opacity: 0; scale: .9; }
-  #majbar.majok { max-width: min(560px, calc(100% - 24px)); }
+  #majbar.majok { max-width: min(560px, calc(100% - 24px)); z-index: 100001; }
+  /* Voile qui bloque toute l'application tant qu'on n'a pas cliqué sur « OK » du message de mise à jour */
+  #majveil { position: fixed; inset: 0; z-index: 100000; background: rgba(5,6,12,.55); backdrop-filter: blur(2px); cursor: not-allowed; }
   #majbar .mk-ok { display: block; margin: 14px auto 0; min-width: 160px; padding: 10px 28px; font: 800 1.1rem var(--sans); }
   #majbar .mk-l { list-style: none; margin: 10px 0 0; padding: 0; text-align: left; font: 700 1rem/1.45 var(--sans); }
   #majbar .mk-l li { padding: 3px 0; }
@@ -5677,6 +5679,7 @@
     { v: "2026.12.13.4", l: ["✅ Le message de mise à jour reste affiché jusqu'à ce que vous cliquiez sur OK"] },
     { v: "2026.12.13.5", l: ["🍃 Nouveau réglage « Qualité du décor » : Complète, Économie ou Économie maximale (décor figé)", "🛶 Thème Nature : le pêcheur rame dans le bon sens, et le décor consomme moins"] },
     { v: "2026.12.14.1", l: ["⚙️ Paramètres simplifiés : le décor ne se fige plus tout seul pendant le jeu (la « Qualité du décor » reste disponible)"] },
+    { v: "2026.12.14.2", l: ["✅ À l'ouverture, ce message montre tout ce qui a changé depuis votre dernière visite, et l'application reste bloquée jusqu'au clic sur OK"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -5686,8 +5689,7 @@
     if (apercu) { const ok = NOUVEAUTES.filter(n => vCmp(n.v, PAGE_V) <= 0); const n = ok[ok.length - 1] || NOUVEAUTES[NOUVEAUTES.length - 1]; return n ? n.l : []; }
     let vu = null; try { vu = localStorage.getItem(NV_KEY); } catch (e) {}
     const list = NOUVEAUTES.filter(n => vCmp(n.v, PAGE_V) <= 0 && (vu ? vCmp(n.v, vu) > 0 : vCmp(n.v, PAGE_V) === 0));
-    try { localStorage.setItem(NV_KEY, PAGE_V); } catch (e) {}
-    return list.flatMap(n => n.l);
+    return list.flatMap(n => n.l);   // marquées « vues » seulement quand on clique sur OK
   }
   // Message « mise à jour » : il reste affiché tant qu'on n'a pas cliqué sur « OK » (aucune disparition automatique)
   function showMajOk(t, apercu) {
@@ -5695,15 +5697,22 @@
     if (lines.length) { const ul = document.createElement("ul"); ul.className = "mk-l"; lines.forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); }); t.appendChild(ul); }
     const ok = document.createElement("button"); ok.type = "button"; ok.className = "btn q-bub mk-ok"; ok.textContent = "OK"; t.appendChild(ok);
     let done = false;
-    ok.addEventListener("click", e => { e.stopPropagation(); if (done) return; done = true; t.classList.add("bye"); setTimeout(() => t.remove(), 600); });
+    ok.addEventListener("click", e => { e.stopPropagation(); if (done) return; done = true;
+      if (!apercu) { try { localStorage.setItem(NV_KEY, PAGE_V); } catch (x) {} }   // tant qu'on n'a pas cliqué sur OK, le message revient à la prochaine ouverture
+      const v = document.getElementById("majveil"); if (v) v.remove();
+      t.classList.add("bye"); setTimeout(() => t.remove(), 600); });
+    setTimeout(() => { try { ok.focus({ preventScroll: true }); } catch (e) {} }, 50);
   }
   window.aion2NouvApercu = () => { const old = document.getElementById("majbar"); if (old) old.remove(); const t = document.createElement("div"); t.id = "majbar"; t.className = "majok"; t.setAttribute("role", "status"); t.innerHTML = '<span class="mk-t">✅ Checklist Aion 2 mise à jour</span>'; document.body.appendChild(t); showMajOk(t, true); };
   window.aion2Maj = (type, v) => {
     const old = document.getElementById("majbar"); if (old) old.remove();
+    const oldV = document.getElementById("majveil"); if (oldV) oldV.remove();
     if (type === "fait") {   // mise à jour appliquée toute seule : petit message qui disparaît
       const t = document.createElement("div"); t.id = "majbar"; t.className = "majok"; t.setAttribute("role", "status");
       t.innerHTML = '<span class="mk-t">✅ Checklist Aion 2 mise à jour</span>';
-      document.body.appendChild(t);
+      const veil = document.createElement("div"); veil.id = "majveil";   // l'application reste inaccessible jusqu'au clic sur OK
+      ["click", "mousedown", "pointerdown", "wheel", "contextmenu"].forEach(ev => veil.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, { passive: false }));
+      document.body.appendChild(veil); document.body.appendChild(t);
       showMajOk(t, false);
       return "ok";
     }
@@ -5720,6 +5729,20 @@
     document.body.appendChild(b);
     return "ok";
   };
+  addEventListener("keydown", e => {
+    if (!document.getElementById("majveil")) return;
+    const ok = document.querySelector("#majbar .mk-ok");
+    if (ok && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ok.click(); }
+    e.stopPropagation(); if (e.key !== "Enter" && e.key !== " ") e.preventDefault();
+  }, true);
+  // À l'ouverture : si la page a été mise à jour depuis la dernière fois (pendant que l'application était fermée ou en arrière-plan),
+  // le message « mise à jour » s'affiche avec les nouveautés pas encore vues, jusqu'au clic sur OK
+  setTimeout(() => {
+    if (BUBBLE || document.getElementById("majbar")) return;
+    let vu = null; try { vu = localStorage.getItem(NV_KEY); } catch (e) {}
+    if (!vu) { try { localStorage.setItem(NV_KEY, PAGE_V); } catch (e) {} return; }   // première installation : le tutoriel suffit
+    if (vCmp(PAGE_V, vu) > 0) window.aion2Maj("fait", PAGE_V);
+  }, 1200);
   // Réponse de l'application PC après l'export : fichier vraiment écrit, ou export annulé
   window.aion2ExportFait = (ok, name) => {
     const txt = ok ? "✔ Sauvegarde enregistrée" + (name ? " : « " + name + " »" : "") : "Export annulé : aucun fichier n'a été créé.";
