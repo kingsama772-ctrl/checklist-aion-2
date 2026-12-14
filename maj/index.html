@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.14.2">
+<meta name="aion2-version" content="2026.12.14.3">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -131,6 +131,8 @@
   .panel.seq .card-head { cursor: pointer; }
   .card.dragging { opacity: 1; filter: none; transform: scale(1.02); z-index: 4; box-shadow: 0 16px 36px -12px rgba(0,0,0,.85), 0 0 0 2px var(--c1); cursor: grabbing; transition: none; }
   body.drag-active, body.drag-active * { cursor: grabbing !important; user-select: none; }
+  body.dscroll, body.dscroll * { cursor: grabbing !important; user-select: none !important; }
+  .hold-ready { transform: scale(1.04); box-shadow: 0 0 0 2px var(--cyan, #22d3ee), 0 10px 24px -8px #000 !important; transition: transform .15s ease-out, box-shadow .15s; }
   .card-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px 4px; cursor: grab; user-select: none; touch-action: none; }
   .card-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: inherit; }
   .chev { color: var(--c1); font-size: .9rem; transition: transform .25s; }
@@ -1880,6 +1882,7 @@
       const c = drag.cd.c;
       if (!drag.on) {
         if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        if (performance.now() - drag.t0 < HOLD_MS) { drag = null; holdOff(); return; }   // glisser tout de suite = faire défiler
         drag.on = true;
         c.classList.add("dragging");
         document.body.classList.add("drag-active");
@@ -1898,6 +1901,7 @@
       moveTo(drag.cd, order.indexOf(t));
     });
     const endDrag = e => {
+      holdOff();
       if (!drag || e.pointerId !== drag.id) return;
       const moved = drag.on, c = drag.cd.c;
       drag = null;
@@ -1916,7 +1920,8 @@
       const { head, c } = cd;
       head.addEventListener("pointerdown", e => {
         if (cfg.sequential || e.button !== 0 || e.target.closest(".vbox, .cback")) return;
-        drag = { cd, id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+        drag = { cd, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, t0: performance.now() };
+        holdArm(() => drag && drag.cd === cd && !drag.on, c);
       });
     });
 
@@ -2717,13 +2722,15 @@
     box.addEventListener("pointerdown", e => {
       const it = e.target.closest(sel);
       if (!it || it.parentNode !== box || e.button !== 0 || e.target.closest(".fav")) return;
-      d = { it, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, t: 0 };
+      d = { it, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, t: 0, t0: performance.now() };
+      holdArm(() => d && d.it === it && !d.on, it);
     });
     const place = e => { const z = SET.zoom || 1; d.it.style.transform = "translate(" + ((e.clientX - d.x) / z).toFixed(1) + "px," + ((e.clientY - d.y) / z).toFixed(1) + "px) scale(1.05)"; };
     addEventListener("pointermove", e => {
       if (!d || e.pointerId !== d.id) return;
       if (!d.on) {
         if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+        if (performance.now() - d.t0 < HOLD_MS) { d = null; holdOff(); return; }   // glisser tout de suite = faire défiler
         d.on = true; d.it.classList.add("sort-drag"); document.body.classList.add("drag-active");
       }
       place(e);
@@ -2745,6 +2752,7 @@
       });
     });
     const end = e => {
+      holdOff();
       if (!d || e.pointerId !== d.id) return;
       const it = d.it, on = d.on; d = null;
       if (!on) return;
@@ -5680,6 +5688,7 @@
     { v: "2026.12.13.5", l: ["🍃 Nouveau réglage « Qualité du décor » : Complète, Économie ou Économie maximale (décor figé)", "🛶 Thème Nature : le pêcheur rame dans le bon sens, et le décor consomme moins"] },
     { v: "2026.12.14.1", l: ["⚙️ Paramètres simplifiés : le décor ne se fige plus tout seul pendant le jeu (la « Qualité du décor » reste disponible)"] },
     { v: "2026.12.14.2", l: ["✅ À l'ouverture, ce message montre tout ce qui a changé depuis votre dernière visite, et l'application reste bloquée jusqu'au clic sur OK"] },
+    { v: "2026.12.14.3", l: ["🖱️ Pour défiler : gardez le clic gauche enfoncé n'importe où et bougez la souris vers le haut ou le bas (la boule de droite est retirée)", "🧩 Pour déplacer une tuile : gardez le clic une demi-seconde sans bouger, puis glissez"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -5851,10 +5860,54 @@
     const up = e => { if (!st) return; const moved = st.moved; st = null; if (!moved) send("aion2:ouvrir"); else send("aion2:posfin:" + window.screenX + "," + window.screenY); };
     ring.addEventListener("pointerup", up); ring.addEventListener("pointercancel", up);
   }
-  /* ----- Barre de défilement en bulle : elle suit la page et s'étire un peu dans le sens du défilement.
+  /* ----- Défiler en glissant : clic gauche maintenu n'importe où, puis bouger la souris vers le haut ou le bas.
+     Un clic sans bouger reste un clic normal. Pour réarranger tuiles et cartes : garder le clic ~0,5 s sans bouger, puis glisser. ----- */
+  var HOLD_MS = 450, holdTimer = 0, holdEl = null, holdOn = false;
+  function holdArm(still, el) { holdOff(); holdTimer = setTimeout(() => { if (still()) { holdOn = true; holdEl = el; el.classList.add("hold-ready"); } }, HOLD_MS); }
+  function holdOff() { clearTimeout(holdTimer); holdOn = false; if (holdEl) { holdEl.classList.remove("hold-ready"); holdEl = null; } }
+  (function () {
+    if (BUBBLE) return;
+    const NO = 'input, textarea, select, [contenteditable], #majveil, #majbar, #bubble, .tuto-pop, .tt-pop';
+    const scroller = el => {
+      for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+        const st = getComputedStyle(n);
+        if (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 2) return n;
+      }
+      return document.scrollingElement || document.documentElement;
+    };
+    let g = null, eatClick = false;
+    addEventListener("pointerdown", e => {
+      if (e.button !== 0 || e.pointerType === "touch" || (e.target.closest && e.target.closest(NO))) { g = null; return; }
+      g = { id: e.pointerId, y: e.clientY, x: e.clientX, el: scroller(e.target), top: 0, on: false };
+      g.top = g.el.scrollTop;
+    }, true);
+    addEventListener("pointermove", e => {
+      if (!g || e.pointerId !== g.id) return;
+      if (holdOn || document.body.classList.contains("drag-active")) { g = null; return; }   // on est en train de réarranger
+      const dy = e.clientY - g.y;
+      if (!g.on) {
+        if (Math.abs(dy) < 7 || Math.abs(dy) < Math.abs(e.clientX - g.x)) return;
+        if (g.el.scrollHeight <= g.el.clientHeight + 2) { g = null; return; }   // rien à faire défiler ici
+        g.on = true; document.body.classList.add("dscroll"); holdOff();
+        try { window.getSelection().removeAllRanges(); } catch (x) {}
+      }
+      g.el.scrollTop = g.top - dy;
+      e.preventDefault();
+    }, { capture: true, passive: false });
+    const stop = e => {
+      if (!g || e.pointerId !== g.id) return;
+      if (g.on) { eatClick = true; setTimeout(() => { eatClick = false; }, 0); document.body.classList.remove("dscroll"); }
+      g = null;
+    };
+    addEventListener("pointerup", stop, true); addEventListener("pointercancel", stop, true);
+    addEventListener("click", e => { if (eatClick) { eatClick = false; e.preventDefault(); e.stopPropagation(); } }, true);   // relâcher après un glisser ne coche rien
+    addEventListener("dragstart", e => { if (g && g.on) e.preventDefault(); }, true);
+  })();
+  /* ----- Barre de défilement en bulle : retirée (remplacée par le défilement au glisser), code gardé au cas où.
      Glisser la bulle fait défiler la page ; un clic sur le côté y saute directement. ----- */
   (function () {
     if (BUBBLE) return;
+    if (!window.AION2_BOULE) return;   // la boule de défilement n'est plus affichée
     const sc = document.scrollingElement || document.documentElement;
     const track = document.createElement("div"); track.id = "sbub-track"; track.setAttribute("aria-hidden", "true");
     const bub = document.createElement("div"); bub.id = "sbub"; const rail = document.createElement("div"); rail.id = "sbub-rail";
