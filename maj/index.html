@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.18.1">
+<meta name="aion2-version" content="2026.12.18.2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -5749,6 +5749,7 @@
     { v: "2026.12.14.3", l: ["🖱️ Pour défiler : gardez le clic gauche enfoncé n'importe où et bougez la souris vers le haut ou le bas (la boule de droite est retirée)", "🧩 Pour déplacer une tuile : gardez le clic une demi-seconde sans bouger, puis glissez"] },
     { v: "2026.12.14.4", l: ["🏠 Nouveau bouton « Menu » à côté de « Retour » : un seul clic ramène directement au menu principal (sa petite maison change selon le thème)", "✂️ La phrase sous le titre a été retirée"] },
     { v: "2026.12.18.1", l: ["🐉 Mise à jour Saison 2 : nouvelles étapes 7 et 8 (Roi Dragon Cornu) pour le craft de l'Arme, des Épaulettes et du Torse", "💰 Prix au marché : nouveaux composants ajoutés (Malédiction de rage, Esprit furieux et redoutable, Cuir de Balaur solide tanné, Corne/écaille/Cuir de Balaur solides), comptés dans le Total", "🔥 « Énergies de rage » devient « Matériaux de rage et Esprit furieux »"] },
+    { v: "2026.12.18.2", l: ["🐞 Correction : cocher une case ou terminer une étape affichait des effets bizarres (les petits feux d'artifice de victoire sont revenus)"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -5772,9 +5773,9 @@
       t.classList.add("bye"); setTimeout(() => t.remove(), 600); });
     setTimeout(() => { try { ok.focus({ preventScroll: true }); } catch (e) {} }, 50);
   }
-  window.aion2NouvApercu = () => { const old = document.getElementById("majbar"); if (old) old.remove(); const t = document.createElement("div"); t.id = "majbar"; t.className = "majok"; t.setAttribute("role", "status"); t.innerHTML = '<span class="mk-t">✅ Checklist Aion 2 mise à jour</span>'; const oldV = document.getElementById("majveil"); if (oldV) oldV.remove(); const veil = document.createElement("div"); veil.id = "majveil"; ["click", "mousedown", "pointerdown", "wheel", "contextmenu"].forEach(ev => veil.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, { passive: false })); document.body.appendChild(veil); document.body.appendChild(t); fireworks(veil); showMajOk(t, true); };   // l'aperçu montre le vrai message, feux d'artifice compris
+  window.aion2NouvApercu = () => { const old = document.getElementById("majbar"); if (old) old.remove(); const t = document.createElement("div"); t.id = "majbar"; t.className = "majok"; t.setAttribute("role", "status"); t.innerHTML = '<span class="mk-t">✅ Checklist Aion 2 mise à jour</span>'; const oldV = document.getElementById("majveil"); if (oldV) oldV.remove(); const veil = document.createElement("div"); veil.id = "majveil"; ["click", "mousedown", "pointerdown", "wheel", "contextmenu"].forEach(ev => veil.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, { passive: false })); document.body.appendChild(veil); document.body.appendChild(t); majFireworks(veil); showMajOk(t, true); };   // l'aperçu montre le vrai message, feux d'artifice compris
   // Feux d'artifice sur le voile : s'arrêtent tout seuls quand le voile disparaît (clic sur OK)
-  function fireworks(host) {
+  function majFireworks(host) {   // nom distinct : « fireworks » sert déjà aux étapes terminées
     try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
     const cv = document.createElement("canvas"); cv.className = "mk-fw"; host.appendChild(cv);
     const cx = cv.getContext("2d"); if (!cx) return;
@@ -5826,7 +5827,7 @@
       const veil = document.createElement("div"); veil.id = "majveil";   // l'application reste inaccessible jusqu'au clic sur OK
       ["click", "mousedown", "pointerdown", "wheel", "contextmenu"].forEach(ev => veil.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, { passive: false }));
       document.body.appendChild(veil); document.body.appendChild(t);
-      fireworks(veil);   // feux d'artifice derrière le message, arrêtés dès le clic sur OK
+      majFireworks(veil);   // feux d'artifice derrière le message, arrêtés dès le clic sur OK
       showMajOk(t, false);
       return "ok";
     }
