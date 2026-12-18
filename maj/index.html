@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.18.2">
+<meta name="aion2-version" content="2026.12.18.3">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -911,32 +911,9 @@
   /* Médiéval : titres en petites capitales (Cardo), texte en Crimson */
   :root[data-look="medieval"] { --script: "CA-Cardo", "Palatino Linotype", serif; --serif: "CA-Cardo", "Palatino Linotype", serif; --sans: "CA-Crimson", "Palatino Linotype", serif; }
   [data-look="medieval"] :is(h1, .tile .tname, .btitle, .topt, .favh, .tbox .tt, .fw-toast, .sbox h2) { font-variant: small-caps; letter-spacing: .05em; }
-  /* ---------- Barre de défilement : une petite bulle qui glisse sur le côté (la barre de Windows est cachée) ---------- */
+  /* ---------- Barre de défilement du navigateur masquée (on défile en gardant le clic enfoncé) (la barre de Windows est cachée) ---------- */
   html { scrollbar-width: none; }
   html::-webkit-scrollbar { width: 0; height: 0; }
-  #sbub-track { position: fixed; top: calc(var(--nav-h) + 8px); bottom: 6px; right: 2px; width: 48px; z-index: 45; pointer-events: none; }
-  #sbub-rail { position: absolute; top: 0; bottom: 0; right: 0; width: 16px; pointer-events: auto; cursor: pointer; }   /* un clic sur le bord droit y fait aller */
-  body.has-sbub .view { padding-right: 50px; }   /* le contenu laisse la place à la goutte (la barre du haut garde toute sa largeur) */
-  #sbub-track[hidden] { display: none; }
-  /* Goutte ronde, dense et brillante : reflet, cœur coloré, bord plus sombre, et un remous liquide qui tourne lentement */
-  #sbub { --s1: #67e8f9; --s2: #7c3aed; position: absolute; left: 2px; top: 0; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; cursor: grab; touch-action: none; will-change: transform; pointer-events: auto;
-    background:
-      radial-gradient(circle at 31% 27%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,.4) 16%, rgba(255,255,255,0) 30%),
-      radial-gradient(circle at 68% 78%, rgba(255,255,255,.28), rgba(255,255,255,0) 32%),
-      radial-gradient(circle at 45% 40%, var(--s1) 0%, var(--s2) 68%, color-mix(in srgb, var(--s2) 55%, #000) 100%);
-    box-shadow: 0 0 20px -3px var(--s2), 0 4px 9px rgba(0,0,0,.5), inset 0 -7px 12px rgba(0,0,0,.45), inset 0 3px 7px rgba(255,255,255,.35);
-    transition: box-shadow .25s; }
-  #sbub::after { content: ""; position: absolute; inset: -30%; border-radius: 50%; pointer-events: none; mix-blend-mode: soft-light; opacity: .7;
-    background: conic-gradient(from 0deg, transparent 0 18%, rgba(255,255,255,.55) 26%, transparent 36% 58%, rgba(255,255,255,.35) 68%, transparent 80%);
-    animation: sbub-swirl 5s linear infinite; }
-  @keyframes sbub-swirl { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { html:not(.anim-on) #sbub::after { animation: none; } }
-  #sbub:hover, #sbub.drag { box-shadow: 0 0 28px 2px var(--s2), 0 4px 9px rgba(0,0,0,.5), inset 0 -7px 12px rgba(0,0,0,.45), inset 0 3px 7px rgba(255,255,255,.35); }
-  #sbub.drag { cursor: grabbing; }
-  [data-look="black"] #sbub { --s1: #e4e4e7; --s2: #3f3f46; }
-  [data-look="neon"] #sbub { --s1: #5ffff6; --s2: #d61aa8; }
-  [data-look="feerique"] #sbub { --s1: #fbcfe8; --s2: #8b5cf6; }
-  [data-look="medieval"] #sbub { --s1: #fde68a; --s2: #a16207; }
 
   .homeb .hico { display: none; width: 1.25em; height: 1.25em; }
   .homeb .hico svg { width: 100%; height: 100%; display: block; }
@@ -1252,7 +1229,6 @@
   });
   const byPiece = (pieces, raw) => pieces.map(([n, g, label], i) => ({ name: label || n, parts: stepsOf(raw, i, n, g) }));
   const x7 = v => [v, v, v, v, v, v, v];
-  const row = (t, v) => [t, v];
 
   // Arme : l'arc et le garde-bras sont deux crafts distincts, aux recettes identiques
   const CORNE = "Corne/écaille/Cuir de Balaur raffinée (selon la classe)";
@@ -1961,7 +1937,6 @@
     function refresh() {
       let done = 0, visibleCards = 0;
       const q = norm(query.trim());
-      let costAll = 0;
       let blocked = false;   // mode « étapes » : une étape n'est active que si les précédentes sont finies
       // Kinah restant : seulement avec le Marché activé ET tous les prix remplis
       let kOk = false; try { kOk = !!market && allPricesSet(); } catch (e) {}
@@ -2037,7 +2012,6 @@
         cd.head.querySelector(".card-count").textContent = vDone + " / " + vTotal;
         cd.mini.firstChild.style.width = (vDone / vTotal * 100) + "%";
         cd.c.classList.toggle("done", fini);
-        costAll += cd.cost;
         if (cfg.lockCards) {
           cd.c.classList.toggle("locked", blocked && !allSteps);
           cd.c.classList.toggle("current", !blocked && cDone < cTotal);
@@ -2169,7 +2143,7 @@
   }
   function renderTotal() {
     if (!totalBuilt) return;
-    let allReq = 0, allHave = 0, allCost = 0;
+    let allCost = 0;
     totalCats.forEach((tc, ci) => {
       const agg = {};
       tc.cat.cards.forEach(cd => cd.parts.forEach(pt => pt.its.forEach(it => {
@@ -2184,7 +2158,6 @@
         r.tq.textContent = a.have + " / " + a.req + (a.miss ? " · manque " + a.miss : " · complet");
         r.ptot.textContent = pr ? "= " + fmtN(c) : "";
         r.li.classList.toggle("tdone", a.miss === 0);
-        if (ci === 0) { allReq += a.req; allHave += a.have; }
       });
       tc.count.textContent = fmtN(cost) + " K";
       tc.foot.textContent = "Coût restant : " + fmtN(cost) + " Kinah";
@@ -2371,7 +2344,6 @@
     });
     function sumUp() {
       const done = priced.filter(t => PRICES[t]).length;
-      const cost = names.reduce((n, t) => n + priceOf(t) * need[t], 0);
       hub.querySelector(".global-count").textContent = done + " / " + priced.length + " prix renseignés";
       hub.querySelector(".global-pct").textContent = Math.round(done / priced.length * 100) + " %";
       hub.querySelector(".bar > i").style.width = (100 - done / priced.length * 100) + "%";
@@ -3335,7 +3307,7 @@
       bLo = Math.max(492, v0 + 18); bHi = Math.min(1128, v1 - 18);   // où le bouchon peut tomber : eau libre, jamais dans les arbres
     };
     fit(); addEventListener("resize", fit);
-    let x = lo + Math.random() * (hi - lo), dir = Math.random() < .5 ? -1 : 1, x0 = x, target = x, inBucket = 0;
+    let x = lo + Math.random() * (hi - lo), dir = Math.random() < .5 ? -1 : 1, x0 = x, target = x;
     let face = 0, st = "row", T = 0, rodA = 172, phase = 0, lastNow = performance.now(), wait = 0, rowDur = 1;
     const SHO = [9, -38], PIV = [17, -26], ROD = 66, OL = [-2, -17], BOBX = 118;
     // prochain arrêt : la barque reste sur le lac libre ET le bouchon, lancé devant elle, tombe dans l'eau libre
@@ -3608,7 +3580,7 @@
         const p = ease(u), sx = BOBX, sy = -1, ex = -36, ey = -31, cx = 60, cy = -110;
         fx = (1 - p) * (1 - p) * sx + 2 * (1 - p) * p * cx + p * p * ex; fy = (1 - p) * (1 - p) * sy + 2 * (1 - p) * p * cy + p * p * ey;
         if (T < dt * 1.5) { ripple(BOBX - 6, true); ripple(BOBX + 6, true); }
-        if (u >= 1) { if (sp.boot) go("throw"); else { inBucket++; caught.push(sp.k); drawTails(); if (typeof addScore === "function") addScore("fish"); go("stow"); } }
+        if (u >= 1) { if (sp.boot) go("throw"); else { caught.push(sp.k); drawTails(); if (typeof addScore === "function") addScore("fish"); go("stow"); } }
       } else if (st === "throw") {   // la vieille botte repart à l'eau, lancée par-dessus bord
         const u = Math.min(1, T / 1.3), p = ease(u);
         rodA = 338; fishOn = true; lean = -Math.sin(u * Math.PI) * 4;
@@ -3738,7 +3710,6 @@
           const p = pts[k]; let a = k, b = k;
           for (let q = Math.max(0, k - 40); q < k; q++) if (pts[q][1] > pts[a][1]) a = q;
           for (let q = k + 1; q <= Math.min(pts.length - 1, k + 40); q++) if (pts[q][1] > pts[b][1]) b = q;
-          const A = pts[a], B = pts[b], foot = Math.max(A[1], B[1]) + amp * .5;
           const dep = amp * .7, face = (i0, i1, col, op) => {   // face qui suit l'arête, fondue vers le bas
             const up = [], dn = [];
             for (let q = i0; q <= i1; q++) up.push(pts[q]);
@@ -3756,7 +3727,6 @@
         });
       }
       // lisière de forêt au pied de la chaîne
-      if (false) for (let k = 0; k < 70; k++) { const x = rnd() * W, ys = y0 + amp * .15 + rnd() * 40, hh = 10 + rnd() * 14; t += '<polygon fill="' + col + '" opacity=".9" points="' + f(x) + ',' + f(ys - hh) + ' ' + f(x - hh * .22) + ',' + f(ys) + ' ' + f(x + hh * .22) + ',' + f(ys) + '"/><polygon fill="#0a1020" opacity=".25" points="' + f(x) + ',' + f(ys - hh) + ' ' + f(x - hh * .22) + ',' + f(ys) + ' ' + f(x) + ',' + f(ys) + '"/>'; }
       return t;
     };
     let g = '<defs><linearGradient id="nt-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a2e"/><stop offset=".45" stop-color="#2b3d5c"/><stop offset=".8" stop-color="#b8664a"/><stop offset="1" stop-color="#e8a05e"/></linearGradient>' +
@@ -3871,7 +3841,6 @@
         { t: .86, p: "dawn",   sun: [0, 0, .8],  moon: .2, star: .2,  n: .16, d: .03, w: .07 },
         { t: 1,   p: "day",    sun: [0, 0, .6],  moon: 0,  star: 0,   n: 0,   d: .10, w: 0 },
       ];
-      const lin = (a, b, u) => a + (b - a) * u;
       const KN = K.length - 1, at = j => K[((j % KN) + KN) % KN];   // la liste boucle (le dernier état = le premier)
       const smooth = (get, i, u) => {   // spline de Catmull-Rom : variation continue, sans à-coup aux changements d'étape
         const p0 = get(at(i - 1)), p1 = get(K[i]), p2 = get(K[i + 1]), p3 = get(at(i + 2)), u2 = u * u, u3 = u2 * u;
@@ -3895,7 +3864,7 @@
       const fitFF = () => FF.forEach(o => { const z = Math.max(2, 5 * o.sz * s); Object.assign(o.e.style, { left: (ox + o.fx * s - z / 2).toFixed(1) + "px", top: (oy + o.fy * s - z / 2).toFixed(1) + "px", width: z.toFixed(1) + "px", height: z.toFixed(1) + "px" }); });
       fit(); fitFF(); addEventListener("resize", fit); addEventListener("resize", fitFF);
       const place = (el, x, y, half) => { el.style.transform = "translate3d(" + f(ox + (x - half) * s) + "px," + f(oy + (y - half) * s) + "px,0)"; };
-      let lastFast = 0, curA = "", curB = "";
+      let curA = "", curB = "";
       const apply = now => {
         if (decoLayer !== layer || !bg.isConnected) { removeEventListener("resize", fit); removeEventListener("resize", fitFF); return; }
         setTimeout(() => requestAnimationFrame(apply), decoFrozen ? 400 : SET.eco === "eco" ? 200 : 55);
@@ -4836,7 +4805,6 @@
     const floor = document.createElement("div"); floor.className = "nx-floor"; floor.innerHTML = '<div class="nx-grid"></div>';
     const road = document.createElement("div"); road.className = "nx-road";
     layer.appendChild(sky); layer.appendChild(floor); layer.appendChild(road);
-    const WIN = ["#00fff0", "#ff2bd6", "#fff200", "#a78bfa"];
     // La ville : des immeubles bas devant le soleil (pour bien le voir), plus hauts vers les bords
     function build() {
       const w = Math.round(W()), h = 190, D = Math.round(Math.min(W() * .42, H() * .5, 380));
@@ -5254,7 +5222,6 @@
     const LOOKS = [["sombre", "🌌 Classique"], ["black", "🌑 Black"], ["neon", "⚡ Néon cyberpunk"], ["feerique", "🧚 Féerique"], ["medieval", "🏰 Médiéval"], ["nature", "🌿 Nature"]];
     const CBS = [["aucun", "Aucun"], ["protan", "🔴 Protanopie (rouge)"], ["deutan", "🟢 Deutéranopie (vert)"], ["tritan", "🔵 Tritanopie (bleu-jaune)"]];
     const ZOOMS = [[1, "100 %"], [1.25, "125 %"], [1.5, "150 %"], [1.75, "175 %"]];
-    const seg = (items, cur, key) => '<div class="seg" data-key="' + key + '">' + items.map(([v, t]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (v === cur) + '">' + t + '</button>').join("") + '</div>';
     const CYC = {};
     const cycTxt = (key, v) => { const it = CYC[key], i = Math.max(0, it.findIndex(x => x[0] === v)); return it[i][1] + '<small>' + (i + 1) + ' / ' + it.length + '</small>'; };
     const cyc = (items, cur, key, label) => { CYC[key] = items;
@@ -5409,7 +5376,6 @@
     const autoFlip = x => x - FX < 4;
     const pT = (x, y, f = autoFlip(x)) => { const H = innerHeight / Z(); y = Math.max(FY + 2, Math.min(y, H - GZ - 4 + FY)); return f ? `translate(${(x + FX).toFixed(1)}px,${(y - FY).toFixed(1)}px) scaleX(-1)` : `translate(${(x - FX).toFixed(1)}px,${(y - FY).toFixed(1)}px)`; };
     // Rectangle occupé par le bonhomme quand le bout de son doigt est en (x, y)
-    const bodyAt = (x, y, f) => ({ x: f ? x + FX - GZ : x - FX, y: y - FY, w: GZ, h: GZ });
     ptr.style.transform = pT(px, py, pf);
     async function moveTo(tx, ty, my, f = autoFlip(tx)) {
       if (Math.abs(tx - px) + Math.abs(ty - py) < 3 && f === pf) return;
@@ -5447,7 +5413,7 @@
     const box = e => { const r = e.getBoundingClientRect(), z = Z(); return { x: r.left / z, y: r.top / z, w: r.width / z, h: r.height / z }; };
     const vis = sel => Array.from(document.querySelectorAll(sel)).filter(e => e.getClientRects().length && !e.closest("[hidden]"));
     // Le cadre doré et la bulle suivent leur cible en glissant à chaque image (fluide, même pendant un défilement ou une animation)
-    let tgt = [], rc = null, bc = null, bubLow = null;
+    let tgt = [], rc = null, bubLow = null;
     const union = () => {
       const els = tgt.filter(e => e && e.isConnected && e.getClientRects().length); if (!els.length) return null;
       const bs = els.map(box), pad = 6, x = Math.min(...bs.map(b => b.x)) - pad, y = Math.min(...bs.map(b => b.y)) - pad;
@@ -5464,7 +5430,7 @@
       { const n = performance.now(); if (!paused && reading) readClock += Math.min(100, n - fLast); fLast = n;
         barI.style.transform = "scaleX(" + Math.max(0, Math.min(1, readClock / readTarget)).toFixed(4) + ")"; }
       if (!ui.isConnected) return;
-      const W = innerWidth / Z(), H = innerHeight / Z(), u = union(), tu = u, k = .2;
+      const W = innerWidth / Z(), H = innerHeight / Z(), u = union(), k = .2;
       const g = u || { x: W / 2, y: H * .4, w: 0, h: 0 };
       rc = rc ? { x: rc.x + (g.x - rc.x) * k, y: rc.y + (g.y - rc.y) * k, w: rc.w + (g.w - rc.w) * k, h: rc.h + (g.h - rc.h) * k } : g;
       ring.style.transform = `translate(${rc.x.toFixed(1)}px,${rc.y.toFixed(1)}px)`; ring.style.width = rc.w.toFixed(1) + "px"; ring.style.height = rc.h.toFixed(1) + "px";
@@ -5472,11 +5438,8 @@
       const bw = Math.min(380, W * .92); bub.style.width = bw + "px";
       const bh = bub.offsetHeight;
       // La bulle reste immobile en bas de l'écran ; elle ne passe en haut que si elle cache ce qui est montré
-      const bx = (W - bw) / 2, yLow = H - bh - 14, yHigh = 14;
+      const bx = (W - bw) / 2, yLow = H - bh - 14;
       // La bulle évite le cadre montré et le bonhomme en fauteuil
-      const ob = (r, y) => { if (!r) return 0; const ox = Math.min(bx + bw, r.x + r.w) - Math.max(bx, r.x), oy = Math.min(y + bh + 10, r.y + r.h) - Math.max(y - 10, r.y); return ox > 0 && oy > 0 ? ox * oy : 0; };
-      const gb = bodyAt(px, Math.max(FY + 2, Math.min(py, H - GZ - 4 + FY)), pf);
-      const over = y => ob(tu, y) + ob(gb, y) * 2;
       const by = yLow;   // la fenêtre du tutoriel ne change jamais de place
       // Accrochée par son bord (bas ou haut) : quand le texte change, seule la taille varie, la bulle ne bouge pas
       const low = by === yLow;
@@ -5485,7 +5448,6 @@
         bubLow = low; bub.style.top = low ? "auto" : "14px"; bub.style.bottom = low ? "14px" : "auto";
       }
       if (bub.style.left !== bx.toFixed(0) + "px") bub.style.left = bx.toFixed(0) + "px";
-      bc = { x: bx, y: by };
       if (bub.style.visibility) bub.style.visibility = "";   // affichée seulement une fois à sa place
       requestAnimationFrame(frame);
     }
@@ -5501,8 +5463,8 @@
     const readFirst = () => Math.max(800, readBase - readClock);
     // Montrer du doigt le bas de l'élément encadré ; sans cible, le bonhomme présente la bulle de texte
     async function point(my) {
-      const u = union(), W = innerWidth / Z(), H = innerHeight / Z();
-      const bb = box(bub), area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+      const u = union(), W = innerWidth / Z();
+      const bb = box(bub);
       if (!u) return moveTo(bb.x - 4, bb.y + 26, my, false);
       // Toujours au coin en bas à gauche du cadre, à l'extérieur : il montre le coin du doigt sans rien cacher.
       // S'il n'a pas la place à gauche, il se met au coin en bas à droite (retourné).
@@ -5750,6 +5712,7 @@
     { v: "2026.12.14.4", l: ["🏠 Nouveau bouton « Menu » à côté de « Retour » : un seul clic ramène directement au menu principal (sa petite maison change selon le thème)", "✂️ La phrase sous le titre a été retirée"] },
     { v: "2026.12.18.1", l: ["🐉 Mise à jour Saison 2 : nouvelles étapes 7 et 8 (Roi Dragon Cornu) pour le craft de l'Arme, des Épaulettes et du Torse", "💰 Prix au marché : nouveaux composants ajoutés (Malédiction de rage, Esprit furieux et redoutable, Cuir de Balaur solide tanné, Corne/écaille/Cuir de Balaur solides), comptés dans le Total", "🔥 « Énergies de rage » devient « Matériaux de rage et Esprit furieux »"] },
     { v: "2026.12.18.2", l: ["🐞 Correction : cocher une case ou terminer une étape affichait des effets bizarres (les petits feux d'artifice de victoire sont revenus)"] },
+    { v: "2026.12.18.3", l: ["🧹 Nettoyage du code : rien ne change à l'écran"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -6008,57 +5971,6 @@
     addEventListener("pointerup", stop, true); addEventListener("pointercancel", stop, true);
     addEventListener("click", e => { if (eatClick) { eatClick = false; e.preventDefault(); e.stopPropagation(); } }, true);   // relâcher après un glisser ne coche rien
     addEventListener("dragstart", e => { if (g && g.on) e.preventDefault(); }, true);
-  })();
-  /* ----- Barre de défilement en bulle : retirée (remplacée par le défilement au glisser), code gardé au cas où.
-     Glisser la bulle fait défiler la page ; un clic sur le côté y saute directement. ----- */
-  (function () {
-    if (BUBBLE) return;
-    if (!window.AION2_BOULE) return;   // la boule de défilement n'est plus affichée
-    const sc = document.scrollingElement || document.documentElement;
-    const track = document.createElement("div"); track.id = "sbub-track"; track.setAttribute("aria-hidden", "true");
-    const bub = document.createElement("div"); bub.id = "sbub"; const rail = document.createElement("div"); rail.id = "sbub-rail";
-    track.append(rail, bub); document.body.appendChild(track);
-    const BH = 44;
-    // Effet liquide : un petit ressort. En défilant, la goutte s'étire dans le sens du mouvement ;
-    // à l'arrêt elle se tasse un peu, rebondit et reprend sa forme ronde, comme une goutte d'eau.
-    let lastTop = sc.scrollTop, lastT = performance.now(), s = 0, v = 0, target = 0, dir = 1, raf = 0, drag = null;
-    const maxScroll = () => Math.max(0, sc.scrollHeight - sc.clientHeight);
-    const place = () => {
-      const m = maxScroll(); track.hidden = m < 4; document.body.classList.toggle("has-sbub", !track.hidden); if (track.hidden) return;
-      const room = Math.max(0, track.clientHeight - BH), r = Math.min(1, Math.max(0, sc.scrollTop / m));
-      const k = Math.max(-.3, Math.min(.75, s)), sy = 1 + k, sx = 1 / Math.sqrt(sy);
-      bub.style.transformOrigin = dir > 0 ? "50% 15%" : "50% 85%";   // elle s'allonge vers là où on va
-      bub.style.transform = "translateY(" + (r * room).toFixed(1) + "px) scale(" + sx.toFixed(3) + "," + sy.toFixed(3) + ")";
-    };
-    const loop = () => {
-      raf = 0;
-      v += (target - s) * .22; v *= .74; s += v; target *= .8;
-      if (Math.abs(s) < .004 && Math.abs(v) < .004 && target < .004) { s = v = target = 0; }
-      place(); if (s || v || target) raf = requestAnimationFrame(loop);
-    };
-    addEventListener("scroll", () => {
-      const now = performance.now(), dy = sc.scrollTop - lastTop, dt = Math.max(8, now - lastT);
-      lastTop = sc.scrollTop; lastT = now;
-      if (dy) { dir = dy > 0 ? 1 : -1; if (!motionOff()) target = Math.min(.75, Math.max(target, Math.abs(dy) / dt * .45)); }
-      place(); if ((target || s) && !raf) raf = requestAnimationFrame(loop);
-    }, { passive: true });
-    new ResizeObserver(place).observe(document.body); addEventListener("resize", place);
-    const toRatio = y => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (y - r.top) / Math.max(1, r.height))); };
-    bub.addEventListener("pointerdown", e => {
-      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
-      bub.setPointerCapture(e.pointerId); bub.classList.add("drag");
-      const r = bub.getBoundingClientRect(); drag = { id: e.pointerId, off: e.clientY - (r.top + r.height / 2) };
-    });
-    bub.addEventListener("pointermove", e => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const t = track.getBoundingClientRect(), half = BH / 2 * (t.height / Math.max(1, track.clientHeight));
-      const r = Math.min(1, Math.max(0, (e.clientY - drag.off - t.top - half) / Math.max(1, t.height - half * 2)));
-      sc.scrollTop = r * maxScroll();
-    });
-    const end = e => { if (drag && e.pointerId === drag.id) { drag = null; bub.classList.remove("drag"); } };
-    bub.addEventListener("pointerup", end); bub.addEventListener("pointercancel", end);
-    rail.addEventListener("click", e => { sc.scrollTo({ top: toRatio(e.clientY) * maxScroll(), behavior: motionOff() ? "auto" : "smooth" }); });
-    place();
   })();
 })();
 </script>
