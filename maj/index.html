@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.22.2">
+<meta name="aion2-version" content="2026.12.22.3">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -2897,7 +2897,23 @@
   }
   { const anim0 = Element.prototype.animate;   // une animation du décor lancée pendant le gel démarre déjà en pause
     Element.prototype.animate = function (...args) { const a = anim0.apply(this, args); if (decoFrozen && inDeco(this)) { a._fz = 1; a.pause(); } return a; }; }
-  function decoFreezeSync() { setDecoFreeze(SET.eco === "max"); }
+  function decoFreezeSync() { setDecoFreeze(SET.eco === "max"); decoGuard(); }
+  // Garde-fou : quand le décor est figé (économie maximale) ou que la fenêtre est cachée (bulle, fenêtre réduite),
+  // les animations ne tournent plus, donc les oiseaux, feuilles, etc. lancés pendant ce temps ne se terminaient jamais
+  // et s'accumulaient par milliers. Désormais, tout nouvel élément ajouté au décor pendant ce temps est retiré aussitôt.
+  var decoMO, decoMOLayer;   // « var » : decoGuard peut être appelée avant cette ligne (premier réglage)
+  function decoGuard() {
+    try { decoLayer; } catch (e) { return; }   // appelée avant que le décor existe (premier réglage) : rien à faire
+    const idle = decoFrozen || document.hidden;
+    if (idle && decoLayer) {
+      if (decoMOLayer !== decoLayer) {
+        if (decoMO) decoMO.disconnect();
+        decoMO = new MutationObserver(ms => { if (!(decoFrozen || document.hidden)) return; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && !n.classList.contains("deco-score")) n.remove(); })); });
+        decoMO.observe(decoLayer, { childList: true }); decoMOLayer = decoLayer;
+      }
+    } else if (decoMO) { decoMO.disconnect(); decoMO = null; decoMOLayer = null; }
+  }
+  document.addEventListener("visibilitychange", decoGuard);
   function decoStart() {
     decoSig = decoKey();
     clearTimeout(decoTimer);
@@ -2905,6 +2921,7 @@
     if (!SET.deco || motionOff() || !document.body.animate || ["sombre", "feerique", "medieval", "neon", "nature"].indexOf(SET.look) < 0) return;
     decoLayer = document.createElement("div"); decoLayer.className = "deco-layer"; decoLayer.setAttribute("aria-hidden", "true");
     document.body.insertBefore(decoLayer, document.body.firstChild);
+    setTimeout(decoGuard, 0);
     if (SET.look === "medieval") return startMedieval(decoLayer);
     if (SET.look === "neon") return startNeon(decoLayer);
     if (SET.look === "nature") return startNature(decoLayer);
@@ -5738,6 +5755,7 @@
     { v: "2026.12.18.3", l: ["🧹 Nettoyage du code : rien ne change à l'écran"] },
     { v: "2026.12.22.1", l: ["🖼️ Vraies images du jeu pour l'Arme, les Épaulettes et le Torse du Roi Dragon Cornu"] },
     { v: "2026.12.22.2", l: ["✨ Bandeau du haut retiré : les boutons sont posés sur le décor, sur une seule ligne, et la liste s'efface en douceur sous les boutons quand on la fait défiler", "📋 Les compteurs « − 0 + » sont maintenant sur la même ligne que chaque objet : on voit plus d'objets d'un coup", "👽 Thème Classique : les compteurs d'ovnis et de météorites passent en bas à droite"] },
+    { v: "2026.12.22.3", l: ["🐞 Correction : après un passage en bulle (ou en économie maximale), des milliers d'oiseaux et de feuilles pouvaient apparaître d'un coup. C'est réglé"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
