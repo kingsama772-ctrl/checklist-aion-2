@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.22.3">
+<meta name="aion2-version" content="2026.12.22.4">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -2897,7 +2897,8 @@
   }
   { const anim0 = Element.prototype.animate;   // une animation du décor lancée pendant le gel démarre déjà en pause
     Element.prototype.animate = function (...args) { const a = anim0.apply(this, args); if (decoFrozen && inDeco(this)) { a._fz = 1; a.pause(); } return a; }; }
-  function decoFreezeSync() { setDecoFreeze(SET.eco === "max"); decoGuard(); }
+  // Fenêtre réduite ou bulle ouverte (fenêtre cachée) : le décor est mis en pause exactement où il en est, et reprend au retour
+  function decoFreezeSync() { setDecoFreeze(SET.eco === "max" || document.hidden); decoGuard(); }
   // Garde-fou : quand le décor est figé (économie maximale) ou que la fenêtre est cachée (bulle, fenêtre réduite),
   // les animations ne tournent plus, donc les oiseaux, feuilles, etc. lancés pendant ce temps ne se terminaient jamais
   // et s'accumulaient par milliers. Désormais, tout nouvel élément ajouté au décor pendant ce temps est retiré aussitôt.
@@ -2913,7 +2914,20 @@
       }
     } else if (decoMO) { decoMO.disconnect(); decoMO = null; decoMOLayer = null; }
   }
-  document.addEventListener("visibilitychange", decoGuard);
+  document.addEventListener("visibilitychange", () => { decoFreezeSync(); if (!document.hidden) setTimeout(decoRzCheck, 60); });
+  // Changement de taille de la fenêtre : une fois le redimensionnement terminé, si la taille a nettement changé,
+  // le décor est reconstruit pour la nouvelle taille (personnages, château, collines… gardent leurs proportions et leur place)
+  var decoRzT, decoRzW, decoRzH;
+  function decoRzCheck() {   // (pendant la pause, on attend le retour de la fenêtre pour recaler le décor)
+    const w = innerWidth, h = innerHeight;
+    if (document.hidden || !w || !h) return;
+    if (decoRzW === undefined) { decoRzW = w; decoRzH = h; }
+    if (Math.abs(w - decoRzW) / decoRzW < .06 && Math.abs(h - decoRzH) / decoRzH < .06) return;
+    decoRzW = w; decoRzH = h;
+    try { if (decoLayer) decoStart(); } catch (e) {}
+  }
+  addEventListener("resize", () => { clearTimeout(decoRzT); decoRzT = setTimeout(decoRzCheck, 450); });
+  setTimeout(() => { decoRzW = innerWidth; decoRzH = innerHeight; }, 0);
   function decoStart() {
     decoSig = decoKey();
     clearTimeout(decoTimer);
@@ -3799,11 +3813,7 @@
     front += '<ellipse cx="300" cy="868" rx="70" ry="22" fill="#2a2e2a"/><ellipse cx="1330" cy="872" rx="80" ry="24" fill="#262a26"/><ellipse cx="380" cy="890" rx="40" ry="14" fill="#333833"/>';
     // chaque arbre a son propre groupe, ancré à son pied (x, base) ; k = souplesse, t = lenteur (les grands arbres balancent plus lentement)
     const TREES = [
-      { x: 70, b: 920, k: .9, t: 1.15, svg: spruce(70, 920, 820, 300, "#0d2216") },
-      { x: 190, b: 930, k: 1.15, t: .9, svg: spruce(190, 930, 600, 220, "#10291a") },
       { x: 330, b: 900, k: .75, t: 1, svg: maple(330, 900, 300, ["#f6b54a", "#ee8a2c", "#de5a22", "#c2341c", "#931f15", "#5e1410"], 140) },
-      { x: 1530, b: 930, k: .9, t: 1.2, svg: spruce(1530, 930, 860, 320, "#0d2216") },
-      { x: 1400, b: 930, k: 1.2, t: .88, svg: spruce(1400, 930, 560, 210, "#122c1c") },
       { x: 1270, b: 905, k: .8, t: .95, svg: maple(1270, 905, 260, ["#f2c14e", "#eb9330", "#d9601f", "#b8321a", "#86201a", "#561410"], 130) },
     ];
     g += '<rect width="' + W + '" height="' + H + '" fill="#050a10" opacity=".22"/>';   // voile pour que le texte reste lisible (le premier plan a le sien : filtre plus sombre)
@@ -5756,6 +5766,7 @@
     { v: "2026.12.22.1", l: ["🖼️ Vraies images du jeu pour l'Arme, les Épaulettes et le Torse du Roi Dragon Cornu"] },
     { v: "2026.12.22.2", l: ["✨ Bandeau du haut retiré : les boutons sont posés sur le décor, sur une seule ligne, et la liste s'efface en douceur sous les boutons quand on la fait défiler", "📋 Les compteurs « − 0 + » sont maintenant sur la même ligne que chaque objet : on voit plus d'objets d'un coup", "👽 Thème Classique : les compteurs d'ovnis et de météorites passent en bas à droite"] },
     { v: "2026.12.22.3", l: ["🐞 Correction : après un passage en bulle (ou en économie maximale), des milliers d'oiseaux et de feuilles pouvaient apparaître d'un coup. C'est réglé"] },
+    { v: "2026.12.22.4", l: ["🖼️ Le décor suit maintenant la taille de la fenêtre : après l'avoir agrandie ou rétrécie, tout se remet à sa place et garde ses proportions", "⏸️ Application réduite ou en bulle : le décor se met en pause (il ne consomme presque plus rien) et reprend exactement où il en était à votre retour", "🍁 Thème Nature : les grands sapins du premier plan ont été retirés"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
