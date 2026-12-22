@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.22.1">
+<meta name="aion2-version" content="2026.12.22.2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -921,6 +921,29 @@
   html[data-look="black"] .homeb .hi-black, html[data-look="neon"] .homeb .hi-neon,
   html[data-look="feerique"] .homeb .hi-feerique, html[data-look="medieval"] .homeb .hi-medieval,
   html[data-look="nature"] .homeb .hi-nature { display: block; }
+
+  /* ----- Retouches graphiques (12/2026) ----- */
+  /* Bandeau du haut sur une seule ligne : « Toutes les étapes » et « Marché » gardent leur icône et leur interrupteur (texte au survol) */
+  #topbar { flex-wrap: nowrap !important; gap: 6px !important; }
+  #topbar .mkbtn .mkt { display: none; }
+  #topbar .mkbtn { padding-left: 8px; padding-right: 8px; }
+  #topbar .topt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+  /* Plus de bande noire derrière « Réinitialiser » */
+  .panel .toolbar { background: transparent !important; box-shadow: none !important; border: 0 !important; margin-top: -4px; }
+  /* Compteurs « − 0 + / 9 » sur la même ligne que l'objet */
+  .card li:has(> .qctl) { display: flex; align-items: center; gap: 8px; }
+  .card li:has(> .qctl) > label.row { flex: 1 1 auto; min-width: 0; }
+  .card li:has(> .qctl) > .qctl { flex: none; margin: 0 !important; padding: 0 !important; }
+  /* Thème Classique : compteurs ovni / météorites à droite, loin de la planète */
+  :root:not([data-look]) .deco-score { left: auto; right: 12px; }
+  /* Petite phrase du Total plus lisible */
+  .thint { font-style: normal !important; font-family: var(--sans) !important; font-weight: 500 !important; color: color-mix(in srgb, var(--muted) 55%, #e5e7f5) !important; }
+
+  /* Bandeau du haut transparent : le contenu s'efface en fondu juste avant d'arriver sous les boutons */
+  #topbar { background: transparent !important; box-shadow: none !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .panel .toolbar { position: static !important; backdrop-filter: none !important; }
+  .view.cutting { -webkit-mask-image: linear-gradient(to bottom, transparent var(--cut), #000 calc(var(--cut) + 26px)); mask-image: linear-gradient(to bottom, transparent var(--cut), #000 calc(var(--cut) + 26px));
+    -webkit-mask-clip: no-clip; mask-clip: no-clip; }
 </style>
 </head>
 <body>
@@ -5714,6 +5737,7 @@
     { v: "2026.12.18.2", l: ["🐞 Correction : cocher une case ou terminer une étape affichait des effets bizarres (les petits feux d'artifice de victoire sont revenus)"] },
     { v: "2026.12.18.3", l: ["🧹 Nettoyage du code : rien ne change à l'écran"] },
     { v: "2026.12.22.1", l: ["🖼️ Vraies images du jeu pour l'Arme, les Épaulettes et le Torse du Roi Dragon Cornu"] },
+    { v: "2026.12.22.2", l: ["✨ Bandeau du haut retiré : les boutons sont posés sur le décor, sur une seule ligne, et la liste s'efface en douceur sous les boutons quand on la fait défiler", "📋 Les compteurs « − 0 + » sont maintenant sur la même ligne que chaque objet : on voit plus d'objets d'un coup", "👽 Thème Classique : les compteurs d'ovnis et de météorites passent en bas à droite"] },
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
@@ -5973,6 +5997,27 @@
     addEventListener("click", e => { if (eatClick) { eatClick = false; e.preventDefault(); e.stopPropagation(); } }, true);   // relâcher après un glisser ne coche rien
     addEventListener("dragstart", e => { if (g && g.on) e.preventDefault(); }, true);
   })();
+})();
+</script>
+
+<script>
+// Le contenu défile et disparaît en fondu juste sous le bandeau du haut (le décor reste visible)
+(function () {
+  const tb = document.getElementById("topbar"); if (!tb) return;
+  let pend = false;
+  const upd = () => {
+    pend = false;
+    const v = [...document.querySelectorAll(".view")].find(x => !x.hidden);
+    document.querySelectorAll(".view.cutting").forEach(x => { if (x !== v) { x.classList.remove("cutting"); x.style.removeProperty("--cut"); } });
+    if (!v || tb.hidden) return;
+    const cut = Math.round(tb.getBoundingClientRect().bottom - v.getBoundingClientRect().top);
+    if (cut > 0) { v.classList.add("cutting"); v.style.setProperty("--cut", cut + "px"); }
+    else { v.classList.remove("cutting"); v.style.removeProperty("--cut"); }
+  };
+  const ask = () => { if (!pend) { pend = true; requestAnimationFrame(upd); } };
+  addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
+  document.addEventListener("click", () => setTimeout(ask, 50), true);
+  setInterval(ask, 1000);
 })();
 </script>
 </body>
