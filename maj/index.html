@@ -6,7 +6,7 @@
 <meta name="author" content="King Sama">
 <meta name="copyright" content="© 2026 King Sama">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="aion2-version" content="2026.12.27.1">
+<meta name="aion2-version" content="2026.12.31.1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Checklist Aion 2</title>
 <style>
@@ -99,7 +99,9 @@
 
   /* ---------- Progression globale ---------- */
   .global { --c1: #22d3ee; --c2: #8b5cf6; margin-top: 8px; position: relative; overflow: hidden; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 10px; }
+  .reset-cancel { margin-left: 8px; }
   .global::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--rainbow); }
+  #panel-craft .global, #panel-garde .global, #panel-armor .global, #panel-bijou .global { display: none; }   /* Arme, Garde-bras, Armures, Bijoux : le bandeau « X / N validés » ne sert à rien ici */
   .global-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .global-count { font: 700 1rem var(--sans); font-variant-numeric: tabular-nums; }
   .global-pct { font: 700 1.1rem var(--sans); font-variant-numeric: tabular-nums; }
@@ -307,7 +309,6 @@
   .pclr { position: absolute; top: 7px; right: 7px; width: 22px; height: 22px; padding: 0; line-height: 1; border-radius: 50%; display: none; cursor: pointer; color: var(--muted); background: rgba(0,0,0,.3); border: 1px solid var(--line); }
   .pclr:hover { color: var(--coral); border-color: var(--coral); }
   .pcase.filled .pclr { display: block; }
-  .pok { display: none; }
   .pcase.hidden { display: none; }
   /* Touche « Stream Deck » : carré légèrement arrondi, fond sombre, léger relief */
   .phead { display: flex; align-items: center; gap: 10px; }
@@ -362,17 +363,17 @@
   .psum .pbar { height: 4px; margin-top: 3px; border-radius: 2px; background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
   .psum .pbar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--emerald), var(--cyan)); }
   /* Étapes masquées (mode « Toutes les étapes ») et Kinah restant par étape / par pièce (Marché + tous les prix) */
-  .step-hide { display: none; flex: none; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font: 700 .9rem var(--sans); padding: 2px 6px; border-radius: 8px; }
-  .step-hide:hover { border-color: var(--line); color: var(--text); }
-  body.all-steps .step-hide { display: inline-flex; align-items: center; gap: 4px; }
-  body.all-steps .stepbox.stepmask { opacity: .55; filter: saturate(.4); }
-  body.all-steps .stepbox.stepmask .step-list { display: none !important; }
-  body.all-steps .stepbox.stepmask .step-title::after { content: "  · masquée"; font: 600 .72rem var(--sans); font-style: normal; -webkit-text-fill-color: var(--muted); color: var(--muted); }
-  body.all-steps .stepbox.stepmask .step-hide { color: var(--text); border-color: var(--line); font-size: .74rem; }
   .step-kin, .card-kin { flex: none; font: 800 .72rem var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--amber); padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--amber) 14%, transparent); }
   .step-kin.zero, .card-kin.zero { color: var(--emerald); background: color-mix(in srgb, var(--emerald) 14%, transparent); }
   .sq-kin { align-self: flex-start; font: 800 .68rem var(--sans); font-variant-numeric: tabular-nums; color: var(--amber); white-space: nowrap; }
   .sq-kin.zero { color: var(--emerald); }
+  /* Prix de base (tout à acheter) affiché en petit sous ce qu'il reste à payer, pour comparer */
+  .kbase { display: block; font-size: .9em; font-weight: 800; line-height: 1.15; text-align: center; color: #fff; }
+  .kbase::before { content: "✖ "; color: #ff5c6c; }   /* texte blanc, petite croix rouge */
+  .step-kin:has(.kbase), .card-kin:has(.kbase) { border-radius: 10px; padding: 2px 8px; text-align: center; line-height: 1.2; }
+  .sq-kin .kbase { text-align: left; white-space: nowrap; font-size: .8em; }
+  .global-count .kbase { text-align: left; font-size: .72em; margin-top: 2px; }
+  .ptot .kbase { text-align: right; }
   .favsq .sq-where { font: 600 .66rem var(--sans); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .qctl { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; margin: 1px 0 5px 31px; }
   .sep { color: var(--muted); font-weight: 700; }
@@ -422,6 +423,57 @@
   .favs { margin: 4px 0 14px; padding: 10px 10px 12px; border-radius: 16px; border: 1px solid color-mix(in srgb, #fbbf24 40%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, #fbbf24 10%, var(--card)), var(--card)); }
   .favh { margin: 0 0 2px 2px; font: 700 1.05rem var(--script); color: #fbbf24; }
   .favsq .sq-bar { display: none; }
+
+  /* ---------- Accueil en bandeaux : un large bandeau par menu, l'un sous l'autre (facile à viser) ---------- */
+  #home .tiles { grid-template-columns: 1fr; gap: 12px; }
+  #home .tile { min-height: 96px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 20px; padding: 14px 22px; border-radius: 18px; }
+  #home .tile .ic .eli { width: 4.2rem; height: 4.2rem; margin: 0; }
+  #home .tile .tname { font-size: 1.9rem; flex: 1; }
+  #home .tile .n { font-size: .95rem; padding: 3px 12px; margin-left: auto; }
+  #home .tile::after { content: "›"; font: 700 2.4rem/1 var(--sans); color: var(--c1); opacity: .7; margin-left: 6px; }
+    .home.view .tiles { grid-template-columns: 1fr; gap: 12px; }
+  .home.view .tile { min-height: 96px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 20px; padding: 14px 22px; border-radius: 18px; }
+  .home.view .tile .ic .eli { width: 4.2rem; height: 4.2rem; margin: 0; }
+  .home.view .tile .tname { font-size: 1.9rem; flex: 1; }
+  .home.view .tile .n { font-size: .95rem; padding: 3px 12px; margin-left: auto; }
+    .home.view .tile::after { content: "›"; font: 700 2.4rem/1 var(--sans); color: var(--c1); opacity: .7; margin-left: 6px; }
+
+  /* Pièces des menus (Armures, Bijoux…) en bandeaux */
+  [id^="panel-"] .sqgrid { grid-template-columns: 1fr; gap: 10px; }
+  [id^="panel-"] .sq { min-height: 68px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 50px 14px 22px; border-radius: 16px; }
+  [id^="panel-"] .sq .sq-name { flex: 1; font: 700 1.6rem/1.15 var(--script); background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding: 0 2px 3px; }
+  [id^="panel-"] .sq .sq-kin { align-self: center; font-size: .95rem; text-align: right; }
+  [id^="panel-"] .sq .sq-n { align-self: center; font-size: .9rem; padding: 3px 12px; }
+  [id^="panel-"] .sq::after { content: "›"; font: 700 2.1rem/1 var(--sans); color: var(--c1); opacity: .7; margin-right: 4px; }
+  [id^="panel-"] .sq .sq-bar { position: absolute; left: 22px; right: 22px; bottom: 7px; right: 50px; }
+
+  /* Fenêtre très étroite (≈ téléphone) : rien ne sort de l'écran, les noms ne se coupent plus en morceaux */
+  @media (max-width: 520px) {
+    .tabs { flex-wrap: wrap; row-gap: 6px; }
+    .tabs .topt { display: none; }
+    .tabs .back { padding: 4px 8px; font-size: .8rem; white-space: nowrap; }
+    body #topbar { gap: 3px !important; flex-wrap: wrap !important; }
+    #topbar .homeb { padding-left: 7px; padding-right: 7px; }
+    #topbar .mkbtn + .mkbtn { margin-left: 0 !important; }
+    body #topbar .mkbtn { padding-left: 4px; padding-right: 4px; gap: 3px; }
+    #topbar .gear { width: 28px; height: 28px; }
+    [id^="panel-"] .sq { padding: 10px 40px 14px 14px; gap: 4px 10px; }
+    [id^="panel-"] .sq .sq-name { flex: 1 1 100%; font-size: 1.35rem; overflow-wrap: normal; word-break: normal; hyphens: none; }
+    [id^="panel-"] .sq::after { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); margin: 0; }
+    #home .tile, .home.view .tile { gap: 12px; padding: 12px 14px; }
+    #home .tile .tname, .home.view .tile .tname { font-size: 1.45rem; }
+    .cyc .cy { width: 30px !important; height: 30px !important; flex: none; }
+    .cyc .cy-v { width: 112px !important; min-width: 0 !important; flex: 0 1 112px; }
+    .cyc { flex: 1 1 auto !important; min-width: 0 !important; }
+    .sbox .srow > * { min-width: 0; }
+  }
+  /* « Masquer ce qui est terminé » : quand tout est fini, un message au lieu d'une page vide */
+  .alldone { display: none; margin: 30px auto; padding: 22px 18px; max-width: 460px; text-align: center; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font: 700 1.15rem/1.4 var(--sans); color: var(--text); }
+  .alldone small { display: block; margin-top: 6px; font: 600 .85rem/1.35 var(--sans); color: var(--muted); }
+  .hide-done .sqgrid.allfini + .alldone, .hide-done .alldone.on { display: block; }
+  /* Artisanat : plus de compteur sur Arme, Garde-bras, Armures, Bijoux (Prix au marché et Total le gardent) */
+  #hub-artisanat .tile[data-panel="panel-craft"] .n, #hub-artisanat .tile[data-panel="panel-garde"] .n, #hub-artisanat .tile[data-panel="panel-armor"] .n, #hub-artisanat .tile[data-panel="panel-bijou"] .n { display: none !important; }
+  .favhint { margin: 6px 4px 2px; font: 600 .8rem/1.35 var(--sans); color: var(--muted); }
   .favsq .sq-step { align-self: flex-start; font: 800 .68rem var(--sans); font-variant-numeric: tabular-nums; color: var(--c1); white-space: nowrap; }
   .favsq .sq-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tmodal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(5,6,12,.72); backdrop-filter: blur(3px); }
@@ -604,7 +656,7 @@
   .sclose { margin-top: 10px; width: 100%; min-height: 40px; border-radius: 10px; font: 700 .95rem var(--sans); color: #0f111a; border: 0; cursor: pointer; background: linear-gradient(90deg, var(--emerald), var(--cyan)); }
 
   /* ---------- Masquer ce qui est terminé ---------- */
-  .hide-done li.checked, .hide-done .sq.done, .hide-done .card.done, .hide-done .stepbox.done { display: none !important; }
+  .hide-done .sq.done, .hide-done .card.done, .hide-done .stepbox.seqdone { display: none !important; }   /* étapes terminées dans l'ordre : l'étape 3 reste visible tant que la 2 n'est pas finie */
 
   /* ---------- Navigation au clavier : repère bien visible ---------- */
   .tile:focus-visible, .sq:focus-visible, .vbox:focus-visible, .card-toggle:focus-visible, .gear:focus-visible, .back:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
@@ -1012,10 +1064,10 @@
   </nav>
   <section class="home view" id="home" aria-label="Menu">
     <p class="disc">Application de fan non officielle, non affiliée à NCSOFT. « Aion » est une marque de NCSOFT Corporation.</p>
-    <div class="favs" id="favs" hidden><h2 class="favh">⭐ Favoris</h2><div class="sqgrid"></div></div>
+    <div class="favs" id="favs"><h2 class="favh">⭐ Favoris</h2><p class="favhint">N'oubliez pas de cliquer sur la petite étoile ☆ pour ajouter des favoris à l'accueil</p><div class="sqgrid"></div></div>
     <div class="tiles">
-      <button type="button" class="tile" data-panel="hub-classes" data-label="Classes" style="--c1:#a78bfa;--c2:#22d3ee"><span class="ic" aria-hidden="true"><span class="ic-nat"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M10 14 C6 8 8 4 12 6 C12 2 16 2 16 6 C18 3 21 5 19 9 L22 14 Z" fill="#8a5a2b"/><path d="M38 14 C42 8 40 4 36 6 C36 2 32 2 32 6 C30 3 27 5 29 9 L26 14 Z" fill="#8a5a2b"/><path d="M16 12 C14 10 13 9 12 9 M32 12 C34 10 35 9 36 9" stroke="#6b4320" stroke-width="2"/><path d="M17 16 C17 12 31 12 31 16 L32 30 C32 38 29 44 24 44 C19 44 16 38 16 30 Z" fill="#6b4320"/><path d="M19 33 C19 40 21 45 24 45 C27 45 29 40 29 33 Z" fill="#5a3618"/><ellipse cx="22" cy="39" rx="1.4" ry="1.8" fill="#2a1a0c"/><ellipse cx="26" cy="39" rx="1.4" ry="1.8" fill="#2a1a0c"/><circle cx="20" cy="22" r="1.8" fill="#1a0f06"/><circle cx="28" cy="22" r="1.8" fill="#1a0f06"/><circle cx="20.6" cy="21.4" r=".6" fill="#fff"/><circle cx="28.6" cy="21.4" r=".6" fill="#fff"/><path d="M15 17 L10 15 L15 20 Z M33 17 L38 15 L33 20 Z" fill="#7d5028"/></svg></span><span class="ic-def"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M7 46 C7 35 13 30 24 30 C35 30 41 35 41 46Z" fill="url(#el-leaf)" stroke="#14532d" stroke-width="1"/><path d="M24 31 L24 46" stroke="#14532d" stroke-width=".8" opacity=".6"/><path d="M13 30 C11 20 13 8 24 8 C35 8 37 20 35 30 C33 26 33 20 31 17 L17 17 C15 20 15 26 13 30Z" fill="url(#el-gold)"/><path d="M15.5 19 L9 14 L15.5 23Z M32.5 19 L39 14 L32.5 23Z" fill="#fcd9b6" stroke="#b45309" stroke-width=".7" stroke-linejoin="round"/><ellipse cx="24" cy="20.5" rx="8.5" ry="9" fill="#fde2c8" stroke="#b45309" stroke-width=".7"/><path d="M15.5 16 C17 10 31 10 32.5 16 C29 13 19 13 15.5 16Z" fill="url(#el-gold)"/><path d="M19.2 20.5 Q20.5 19 21.8 20.5 M26.2 20.5 Q27.5 19 28.8 20.5" fill="none" stroke="#3f2a1d" stroke-width="1.1" stroke-linecap="round"/><path d="M22 25 Q24 26.5 26 25" fill="none" stroke="#be185d" stroke-width="1" stroke-linecap="round"/><circle cx="19" cy="23" r="1.3" fill="#f9a8d4" opacity=".7"/><circle cx="29" cy="23" r="1.3" fill="#f9a8d4" opacity=".7"/><use href="#el-lf" x="11" y="9" width="8" height="4.8" transform="rotate(-30 15 11.4)"/><use href="#el-lfd" x="17" y="5.5" width="8" height="4.8" transform="rotate(-10 21 7.9)"/><use href="#el-lf" x="23" y="5.5" width="8" height="4.8" transform="rotate(10 27 7.9)"/><use href="#el-lfd" x="29" y="9" width="8" height="4.8" transform="rotate(30 33 11.4)"/><circle cx="24" cy="7" r="2.4" fill="#f472b6" stroke="#9d174d" stroke-width=".5" filter="url(#el-glow)"/><circle cx="24" cy="7" r=".9" fill="#fde68a"/><path d="M38 28 L39 30.5 L41.5 31.5 L39 32.5 L38 35 L37 32.5 L34.5 31.5 L37 30.5Z" fill="#fef3c7" filter="url(#el-glow)"/></svg></span><span class="ic-med"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M7 46 C7 36 12 31 24 31 C36 31 41 36 41 46Z" fill="url(#md-iron2)" stroke="#09090b" stroke-width=".8"/><path d="M17 32 L31 32 L29 46 L19 46Z" fill="#991b1b" stroke="#450a0a" stroke-width=".7"/><path d="M24 35 L24 44 M20.5 38.5 L27.5 38.5" stroke="url(#md-brass)" stroke-width="2"/><path d="M8 40 C10 35 14 33 17 32.5 M40 40 C38 35 34 33 31 32.5" fill="none" stroke="url(#md-brass)" stroke-width="1.4"/><path d="M24 6 C30 1 37 3 40 9 C35 6 30 7 27 10Z" fill="#b91c1c" stroke="#450a0a" stroke-width=".6"/><path d="M14 30 L14 15 C14 9 18.5 6 24 6 C29.5 6 34 9 34 15 L34 30 C30 31.5 18 31.5 14 30Z" fill="url(#md-iron)" stroke="#09090b" stroke-width=".9"/><path d="M24 6.5 L24 30.5" stroke="#d4d4d8" stroke-width=".8" opacity=".55"/><rect x="15.5" y="17" width="17" height="2.6" rx="1" fill="#0a0a0a"/><path d="M26.5 23 L26.5 26 M28.5 22.5 L28.5 26 M30.5 22.5 L30.5 26" stroke="#0a0a0a" stroke-width="1.1" stroke-linecap="round"/><circle cx="16" cy="27.5" r="1" fill="url(#md-brass)"/><circle cx="32" cy="27.5" r="1" fill="url(#md-brass)"/><circle cx="16" cy="12.5" r="1" fill="url(#md-brass)"/><circle cx="32" cy="12.5" r="1" fill="url(#md-brass)"/><path d="M14 15 L34 15" stroke="url(#md-brass)" stroke-width="1.2"/></svg></span><span class="ic-neo"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M7 46 C7 36 13 31 24 31 C35 31 41 36 41 46" fill="#120822" stroke="#b48bff" stroke-width="1.8" filter="url(#nx-glow)"/><path d="M13 41 L18 36 M35 41 L30 36" stroke="#00fff0" stroke-width="1.2" filter="url(#nx-glow)"/><path d="M20 31 L24 36 L28 31" fill="none" stroke="#ff2bd6" stroke-width="1.3" filter="url(#nx-glow)"/><path d="M14 23 C14 11 19 6 24 6 C29 6 34 11 34 23 C34 28 30 31 24 31 C18 31 14 28 14 23Z" fill="#120822" stroke="#00fff0" stroke-width="1.8" filter="url(#nx-glow)"/><path d="M16.5 18.5 L31.5 18.5 L30 23.5 L18 23.5Z" fill="#ff2bd6" opacity=".85" filter="url(#nx-glow)"/><path d="M19 21 L23 21 M25 21 L29 21" stroke="#eaffff" stroke-width="1.2" stroke-linecap="round" filter="url(#nx-glow)"/><path d="M24 6 L24 2" stroke="#00fff0" stroke-width="1.2"/><circle class="np" style="animation-delay:0s" cx="24" cy="2" r="1.4" fill="#fff200" filter="url(#nx-glow)"/><path d="M18 27.5 L30 27.5" stroke="#00fff0" stroke-width=".8" opacity=".7"/><path class="nz" style="animation-delay:0s" d="M37 9 L40.5 11 L38 13 L42 15" fill="none" stroke="#fff200" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#nx-glow)"/><path class="nz" style="animation-delay:0.7s" d="M10 10 L7 12.5 L10 14 L6.5 17" fill="none" stroke="#00fff0" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#nx-glow)"/><circle class="np" style="animation-delay:0.3s" cx="14" cy="23" r="1.1" fill="#ff2bd6" filter="url(#nx-glow)"/><circle class="np" style="animation-delay:0.9s" cx="34" cy="23" r="1.1" fill="#ff2bd6" filter="url(#nx-glow)"/></svg></span><span class="ic-cla"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M31 15 L41 3" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/><path d="M31 15 L41 3" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><path d="M28 13 L34 19" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"/><path d="M7 46 C7 35 13 30 24 30 C35 30 41 35 41 46Z" fill="#ef4444" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><path d="M17 31 L24 39 L31 31" fill="none" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="39" r="2" fill="#facc15" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><circle cx="24" cy="20" r="9" fill="#fcd9b6" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><path d="M13.5 24 C12 10 18 5 24 5 C30 5 36 10 34.5 24 L32.5 24 C33 15 29 11.5 24 11.5 C19 11.5 15 15 15.5 24Z" fill="#3b82f6" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20.5" cy="20" r="1.3" fill="#1e293b"/><circle cx="27.5" cy="20" r="1.3" fill="#1e293b"/><path d="M21 24.5 C22.5 26 25.5 26 27 24.5" fill="none" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round"/><circle cx="18.5" cy="23" r="1.4" fill="#ec4899" opacity=".6"/><circle cx="29.5" cy="23" r="1.4" fill="#ec4899" opacity=".6"/></svg></span><span class="ic-blk"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M31 15 L41 3" stroke="#0d0d10" stroke-width="4" stroke-linecap="round"/><path d="M31 15 L41 3" stroke="#adb0b4" stroke-width="2.4" stroke-linecap="round"/><path d="M28 13 L34 19" stroke="#c8b97f" stroke-width="2.6" stroke-linecap="round"/><path d="M7 46 C7 35 13 30 24 30 C35 30 41 35 41 46Z" fill="#bf8888" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><path d="M17 31 L24 39 L31 31" fill="none" stroke="#c8b97f" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="39" r="2" fill="#c8b97f" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><circle cx="24" cy="20" r="9" fill="#b8a898" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><path d="M13.5 24 C12 10 18 5 24 5 C30 5 36 10 34.5 24 L32.5 24 C33 15 29 11.5 24 11.5 C19 11.5 15 15 15.5 24Z" fill="#89a0c5" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20.5" cy="20" r="1.3" fill="#0d0d10"/><circle cx="27.5" cy="20" r="1.3" fill="#0d0d10"/><path d="M21 24.5 C22.5 26 25.5 26 27 24.5" fill="none" stroke="#0d0d10" stroke-width="1.2" stroke-linecap="round"/><circle cx="18.5" cy="23" r="1.4" fill="#bd88a2" opacity=".6"/><circle cx="29.5" cy="23" r="1.4" fill="#bd88a2" opacity=".6"/></svg></span></span><span class="tname">Classes</span><span class="n" aria-hidden="true" style="visibility:hidden">0 %</span></button>
       <button type="button" class="tile" data-panel="hub-artisanat" data-label="Artisanat" style="--c1:#34d399;--c2:#fbbf24"><span class="ic" aria-hidden="true"><span class="ic-nat"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><ellipse cx="24" cy="40" rx="17" ry="5" fill="#5a3618"/><rect x="7" y="30" width="34" height="10" fill="#7c4a24"/><ellipse cx="24" cy="30" rx="17" ry="5" fill="#c99a62"/><ellipse cx="24" cy="30" rx="11" ry="3.2" fill="none" stroke="#a87a45" stroke-width="1"/><ellipse cx="24" cy="30" rx="5" ry="1.5" fill="none" stroke="#a87a45" stroke-width="1"/><path d="M30 6 L19 30" stroke="#8a5a2b" stroke-width="3.5" stroke-linecap="round"/><path d="M27 7 C33 2 41 4 42 10 C38 9 34 11 31 14 Z" fill="#b8c2c8" stroke="#6b757b" stroke-width="1"/><path d="M29 39 C31 35 34 35 35 37 M11 37 C12 34 15 34 16 36" stroke="#4d8b3a" stroke-width="2" fill="none"/><circle cx="35" cy="36" r="2" fill="#5fa03f"/></svg></span><span class="ic-def"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><line x1="11" y1="42" x2="30" y2="16" stroke="url(#el-wood)" stroke-width="4.2" stroke-linecap="round"/><line x1="23.6" y1="9.2" x2="38.2" y2="20" stroke="url(#el-metal)" stroke-width="9" stroke-linecap="butt"/><line x1="35.6" y1="18.1" x2="38.2" y2="20" stroke="#64748b" stroke-width="9"/><path d="M12.0 41.0 L14.0 40.9 L15.5 40.5 L16.1 39.4 L15.9 37.8 L15.3 35.8 L14.7 33.9 L14.9 32.5 L15.8 31.7 L17.6 31.4 L19.6 31.4 L21.5 31.2 L22.6 30.5 L22.9 29.2 L22.5 27.4 L21.8 25.4 L21.5 23.7 L21.9 22.5 L23.2 21.9 L25.2 21.8 L27.2 21.8 L28.8 21.4 L29.6 20.5 L29.6 18.9 L29.0 17.0" fill="none" stroke="#22c55e" stroke-width="1.1" stroke-linecap="round"/><use href="#el-lf" x="11.9" y="34.8" width="9.0" height="5.4" transform="rotate(-40 16.4 37.5)"/><use href="#el-lfd" x="18.6" y="29.4" width="9.0" height="5.4" transform="rotate(30 23.1 32.1)"/><use href="#el-lf" x="17.5" y="20.7" width="8.5" height="5.1" transform="rotate(-70 21.7 23.2)"/><use href="#el-lfd" x="27.8" y="18.4" width="8.0" height="4.8" transform="rotate(20 31.8 20.8)"/><use href="#el-lf" x="25.0" y="5.0" width="8.0" height="4.8" transform="rotate(-20 29.0 7.4)"/></svg></span><span class="ic-med"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><line x1="12" y1="43" x2="28" y2="17" stroke="url(#md-wood)" stroke-width="4.4" stroke-linecap="round"/><path d="M14.5 37 L18 31.5 M16.5 34 L20 28.5 M18.5 31 L22 25.5" stroke="#2e1a0b" stroke-width="1.6"/><g transform="rotate(32 30 15)"><rect x="17" y="9" width="26" height="12" rx="1.5" fill="url(#md-iron)" stroke="#09090b" stroke-width=".8"/><rect x="17" y="9" width="5" height="12" fill="#27272a"/><rect x="38" y="9" width="5" height="12" fill="#27272a"/><circle cx="25" cy="12" r="1.1" fill="url(#md-brass)" stroke="#1c1917" stroke-width=".3"/><circle cx="35" cy="12" r="1.1" fill="url(#md-brass)" stroke="#1c1917" stroke-width=".3"/><circle cx="25" cy="18" r="1.1" fill="url(#md-brass)" stroke="#1c1917" stroke-width=".3"/><circle cx="35" cy="18" r="1.1" fill="url(#md-brass)" stroke="#1c1917" stroke-width=".3"/><path d="M30 11.8 L33.2 15 L30 18.2 L26.8 15Z" fill="url(#md-ruby)" stroke="#1c1917" stroke-width=".6" filter="url(#md-glint)"/><path d="M26.8 15 L33.2 15 M30 11.8 L28.56 15 L30 18.2 L31.44 15 Z" fill="none" stroke="#fff" stroke-width=".4" opacity=".45"/><circle cx="28.88" cy="13.88" r="0.6" fill="#fff" opacity=".85"/></g><g transform="rotate(10 36 44)"><path d="M34.0 44 L34.0 39.1 L36 37 L38.0 39.1 L38.0 44Z" fill="url(#md-cryst)" stroke="#1c1917" stroke-width=".5"/><path d="M36 37 L36 44" stroke="#fff" stroke-width=".5" opacity=".5"/></g><g transform="rotate(25 41 44)"><path d="M39.5 44 L39.5 40.5 L41 39 L42.5 40.5 L42.5 44Z" fill="url(#md-ameth)" stroke="#1c1917" stroke-width=".5"/><path d="M41 39 L41 44" stroke="#fff" stroke-width=".5" opacity=".5"/></g></svg></span><span class="ic-neo"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><use href="#nxi-hammer" width="48" height="48"/></svg></span><span class="ic-cla"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><use href="#sci-hammer" width="48" height="48"/></svg></span><span class="ic-blk"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><use href="#sbk-hammer" width="48" height="48"/></svg></span></span><span class="tname">Artisanat</span><span class="n" id="n-hub-art">0 %</span></button>
+      <button type="button" class="tile" data-panel="hub-classes" data-label="Classes" style="--c1:#a78bfa;--c2:#22d3ee"><span class="ic" aria-hidden="true"><span class="ic-nat"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M10 14 C6 8 8 4 12 6 C12 2 16 2 16 6 C18 3 21 5 19 9 L22 14 Z" fill="#8a5a2b"/><path d="M38 14 C42 8 40 4 36 6 C36 2 32 2 32 6 C30 3 27 5 29 9 L26 14 Z" fill="#8a5a2b"/><path d="M16 12 C14 10 13 9 12 9 M32 12 C34 10 35 9 36 9" stroke="#6b4320" stroke-width="2"/><path d="M17 16 C17 12 31 12 31 16 L32 30 C32 38 29 44 24 44 C19 44 16 38 16 30 Z" fill="#6b4320"/><path d="M19 33 C19 40 21 45 24 45 C27 45 29 40 29 33 Z" fill="#5a3618"/><ellipse cx="22" cy="39" rx="1.4" ry="1.8" fill="#2a1a0c"/><ellipse cx="26" cy="39" rx="1.4" ry="1.8" fill="#2a1a0c"/><circle cx="20" cy="22" r="1.8" fill="#1a0f06"/><circle cx="28" cy="22" r="1.8" fill="#1a0f06"/><circle cx="20.6" cy="21.4" r=".6" fill="#fff"/><circle cx="28.6" cy="21.4" r=".6" fill="#fff"/><path d="M15 17 L10 15 L15 20 Z M33 17 L38 15 L33 20 Z" fill="#7d5028"/></svg></span><span class="ic-def"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M7 46 C7 35 13 30 24 30 C35 30 41 35 41 46Z" fill="url(#el-leaf)" stroke="#14532d" stroke-width="1"/><path d="M24 31 L24 46" stroke="#14532d" stroke-width=".8" opacity=".6"/><path d="M13 30 C11 20 13 8 24 8 C35 8 37 20 35 30 C33 26 33 20 31 17 L17 17 C15 20 15 26 13 30Z" fill="url(#el-gold)"/><path d="M15.5 19 L9 14 L15.5 23Z M32.5 19 L39 14 L32.5 23Z" fill="#fcd9b6" stroke="#b45309" stroke-width=".7" stroke-linejoin="round"/><ellipse cx="24" cy="20.5" rx="8.5" ry="9" fill="#fde2c8" stroke="#b45309" stroke-width=".7"/><path d="M15.5 16 C17 10 31 10 32.5 16 C29 13 19 13 15.5 16Z" fill="url(#el-gold)"/><path d="M19.2 20.5 Q20.5 19 21.8 20.5 M26.2 20.5 Q27.5 19 28.8 20.5" fill="none" stroke="#3f2a1d" stroke-width="1.1" stroke-linecap="round"/><path d="M22 25 Q24 26.5 26 25" fill="none" stroke="#be185d" stroke-width="1" stroke-linecap="round"/><circle cx="19" cy="23" r="1.3" fill="#f9a8d4" opacity=".7"/><circle cx="29" cy="23" r="1.3" fill="#f9a8d4" opacity=".7"/><use href="#el-lf" x="11" y="9" width="8" height="4.8" transform="rotate(-30 15 11.4)"/><use href="#el-lfd" x="17" y="5.5" width="8" height="4.8" transform="rotate(-10 21 7.9)"/><use href="#el-lf" x="23" y="5.5" width="8" height="4.8" transform="rotate(10 27 7.9)"/><use href="#el-lfd" x="29" y="9" width="8" height="4.8" transform="rotate(30 33 11.4)"/><circle cx="24" cy="7" r="2.4" fill="#f472b6" stroke="#9d174d" stroke-width=".5" filter="url(#el-glow)"/><circle cx="24" cy="7" r=".9" fill="#fde68a"/><path d="M38 28 L39 30.5 L41.5 31.5 L39 32.5 L38 35 L37 32.5 L34.5 31.5 L37 30.5Z" fill="#fef3c7" filter="url(#el-glow)"/></svg></span><span class="ic-med"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M7 46 C7 36 12 31 24 31 C36 31 41 36 41 46Z" fill="url(#md-iron2)" stroke="#09090b" stroke-width=".8"/><path d="M17 32 L31 32 L29 46 L19 46Z" fill="#991b1b" stroke="#450a0a" stroke-width=".7"/><path d="M24 35 L24 44 M20.5 38.5 L27.5 38.5" stroke="url(#md-brass)" stroke-width="2"/><path d="M8 40 C10 35 14 33 17 32.5 M40 40 C38 35 34 33 31 32.5" fill="none" stroke="url(#md-brass)" stroke-width="1.4"/><path d="M24 6 C30 1 37 3 40 9 C35 6 30 7 27 10Z" fill="#b91c1c" stroke="#450a0a" stroke-width=".6"/><path d="M14 30 L14 15 C14 9 18.5 6 24 6 C29.5 6 34 9 34 15 L34 30 C30 31.5 18 31.5 14 30Z" fill="url(#md-iron)" stroke="#09090b" stroke-width=".9"/><path d="M24 6.5 L24 30.5" stroke="#d4d4d8" stroke-width=".8" opacity=".55"/><rect x="15.5" y="17" width="17" height="2.6" rx="1" fill="#0a0a0a"/><path d="M26.5 23 L26.5 26 M28.5 22.5 L28.5 26 M30.5 22.5 L30.5 26" stroke="#0a0a0a" stroke-width="1.1" stroke-linecap="round"/><circle cx="16" cy="27.5" r="1" fill="url(#md-brass)"/><circle cx="32" cy="27.5" r="1" fill="url(#md-brass)"/><circle cx="16" cy="12.5" r="1" fill="url(#md-brass)"/><circle cx="32" cy="12.5" r="1" fill="url(#md-brass)"/><path d="M14 15 L34 15" stroke="url(#md-brass)" stroke-width="1.2"/></svg></span><span class="ic-neo"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M7 46 C7 36 13 31 24 31 C35 31 41 36 41 46" fill="#120822" stroke="#b48bff" stroke-width="1.8" filter="url(#nx-glow)"/><path d="M13 41 L18 36 M35 41 L30 36" stroke="#00fff0" stroke-width="1.2" filter="url(#nx-glow)"/><path d="M20 31 L24 36 L28 31" fill="none" stroke="#ff2bd6" stroke-width="1.3" filter="url(#nx-glow)"/><path d="M14 23 C14 11 19 6 24 6 C29 6 34 11 34 23 C34 28 30 31 24 31 C18 31 14 28 14 23Z" fill="#120822" stroke="#00fff0" stroke-width="1.8" filter="url(#nx-glow)"/><path d="M16.5 18.5 L31.5 18.5 L30 23.5 L18 23.5Z" fill="#ff2bd6" opacity=".85" filter="url(#nx-glow)"/><path d="M19 21 L23 21 M25 21 L29 21" stroke="#eaffff" stroke-width="1.2" stroke-linecap="round" filter="url(#nx-glow)"/><path d="M24 6 L24 2" stroke="#00fff0" stroke-width="1.2"/><circle class="np" style="animation-delay:0s" cx="24" cy="2" r="1.4" fill="#fff200" filter="url(#nx-glow)"/><path d="M18 27.5 L30 27.5" stroke="#00fff0" stroke-width=".8" opacity=".7"/><path class="nz" style="animation-delay:0s" d="M37 9 L40.5 11 L38 13 L42 15" fill="none" stroke="#fff200" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#nx-glow)"/><path class="nz" style="animation-delay:0.7s" d="M10 10 L7 12.5 L10 14 L6.5 17" fill="none" stroke="#00fff0" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#nx-glow)"/><circle class="np" style="animation-delay:0.3s" cx="14" cy="23" r="1.1" fill="#ff2bd6" filter="url(#nx-glow)"/><circle class="np" style="animation-delay:0.9s" cx="34" cy="23" r="1.1" fill="#ff2bd6" filter="url(#nx-glow)"/></svg></span><span class="ic-cla"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M31 15 L41 3" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/><path d="M31 15 L41 3" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><path d="M28 13 L34 19" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"/><path d="M7 46 C7 35 13 30 24 30 C35 30 41 35 41 46Z" fill="#ef4444" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><path d="M17 31 L24 39 L31 31" fill="none" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="39" r="2" fill="#facc15" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><circle cx="24" cy="20" r="9" fill="#fcd9b6" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><path d="M13.5 24 C12 10 18 5 24 5 C30 5 36 10 34.5 24 L32.5 24 C33 15 29 11.5 24 11.5 C19 11.5 15 15 15.5 24Z" fill="#3b82f6" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20.5" cy="20" r="1.3" fill="#1e293b"/><circle cx="27.5" cy="20" r="1.3" fill="#1e293b"/><path d="M21 24.5 C22.5 26 25.5 26 27 24.5" fill="none" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round"/><circle cx="18.5" cy="23" r="1.4" fill="#ec4899" opacity=".6"/><circle cx="29.5" cy="23" r="1.4" fill="#ec4899" opacity=".6"/></svg></span><span class="ic-blk"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M31 15 L41 3" stroke="#0d0d10" stroke-width="4" stroke-linecap="round"/><path d="M31 15 L41 3" stroke="#adb0b4" stroke-width="2.4" stroke-linecap="round"/><path d="M28 13 L34 19" stroke="#c8b97f" stroke-width="2.6" stroke-linecap="round"/><path d="M7 46 C7 35 13 30 24 30 C35 30 41 35 41 46Z" fill="#bf8888" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><path d="M17 31 L24 39 L31 31" fill="none" stroke="#c8b97f" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="39" r="2" fill="#c8b97f" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><circle cx="24" cy="20" r="9" fill="#b8a898" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><path d="M13.5 24 C12 10 18 5 24 5 C30 5 36 10 34.5 24 L32.5 24 C33 15 29 11.5 24 11.5 C19 11.5 15 15 15.5 24Z" fill="#89a0c5" stroke="#0d0d10" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20.5" cy="20" r="1.3" fill="#0d0d10"/><circle cx="27.5" cy="20" r="1.3" fill="#0d0d10"/><path d="M21 24.5 C22.5 26 25.5 26 27 24.5" fill="none" stroke="#0d0d10" stroke-width="1.2" stroke-linecap="round"/><circle cx="18.5" cy="23" r="1.4" fill="#bd88a2" opacity=".6"/><circle cx="29.5" cy="23" r="1.4" fill="#bd88a2" opacity=".6"/></svg></span></span><span class="tname">Classes</span><span class="n" aria-hidden="true" style="visibility:hidden">0 %</span></button>
       <button type="button" class="tile" data-market="1" data-panel="panel-revente" data-label="Vente au marché" style="--c1:#fbbf24;--c2:#34d399"><span class="ic" aria-hidden="true"><span class="ic-nat"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><path d="M8 22 L40 22 L36 42 L12 42 Z" fill="#b07a3e"/><path d="M8 22 L40 22 M10 28 L38 28 M11 34 L37 34 M12 40 L36 40" stroke="#7c4a24" stroke-width="1.6"/><path d="M15 22 L16 42 M21 22 L21 42 M27 22 L27 42 M33 22 L32 42" stroke="#8a5a2b" stroke-width="1.2"/><path d="M14 22 C14 10 34 10 34 22" stroke="#8a5a2b" stroke-width="2.6" fill="none"/><g transform="translate(11 10) scale(0.15)"><path d="M50 2 L57 20 L68 14 L64 38 L80 28 L78 36 L96 34 L88 48 L98 54 L72 70 L76 82 L54 76 L52 99 L48 99 L46 76 L24 82 L28 70 L2 54 L12 48 L4 34 L22 36 L20 28 L36 38 L32 14 L43 20 Z" fill="#d4401c"/></g><circle cx="32" cy="17" r="6.5" fill="#f2c14e" stroke="#b07a1e" stroke-width="1.4"/><text x="32" y="20" font-size="8" text-anchor="middle" fill="#7a4e10" font-weight="700">K</text><path d="M30 6 L38 6 L38 14" stroke="#5fbf4a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M28 16 L38 6" stroke="#5fbf4a" stroke-width="2.6" stroke-linecap="round"/></svg></span><span class="ic-def"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><ellipse cx="18" cy="38" rx="12" ry="4.5" fill="url(#el-gold)" stroke="#92400e" stroke-width=".8"/><ellipse cx="18" cy="31" rx="12" ry="4.5" fill="url(#el-gold)" stroke="#92400e" stroke-width=".8"/><ellipse cx="18" cy="24" rx="12" ry="4.5" fill="url(#el-gold)" stroke="#92400e" stroke-width=".8"/><ellipse cx="18" cy="24" rx="7" ry="2.4" fill="none" stroke="#b45309" stroke-width=".9"/><path d="M27 18 C31 12 35 9 40 6" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round"/><use href="#el-lf" x="28" y="12" width="8" height="4.8" transform="rotate(-45 32 14.4)"/><use href="#el-lfd" x="34" y="4" width="8" height="4.8" transform="rotate(-20 38 6.4)"/><path d="M41 18 L41.8 19.8 L43.6 20.6 L41.8 21.4 L41 23.2 L40.2 21.4 L38.4 20.6 L40.2 19.8Z" fill="#fef3c7" filter="url(#el-glow)"/></svg></span><span class="ic-med"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><ellipse cx="18" cy="38" rx="12" ry="4.5" fill="url(#md-brass)" stroke="#1c1917" stroke-width=".8"/><ellipse cx="18" cy="31" rx="12" ry="4.5" fill="url(#md-brass)" stroke="#1c1917" stroke-width=".8"/><ellipse cx="18" cy="24" rx="12" ry="4.5" fill="url(#md-brass)" stroke="#1c1917" stroke-width=".8"/><path d="M15 24 L18 21.6 L21 24 L18 26.4Z" fill="url(#md-ruby)" stroke="#1c1917" stroke-width=".4"/><path d="M27 18 L40 6" stroke="#1c1917" stroke-width="6" stroke-linecap="round"/><path d="M27 18 L40 6" stroke="#b91c1c" stroke-width="3.6" stroke-linecap="round"/><path d="M32 5.5 L41 5 L40.5 14" fill="none" stroke="#1c1917" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 5.5 L41 5 L40.5 14" fill="none" stroke="#dc2626" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ic-neo"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><ellipse cx="18" cy="38" rx="12" ry="4.5" fill="#120822" stroke="#fff200" stroke-width="1.4" filter="url(#nx-glow)"/><ellipse cx="18" cy="31" rx="12" ry="4.5" fill="#120822" stroke="#fff200" stroke-width="1.4" filter="url(#nx-glow)"/><ellipse cx="18" cy="24" rx="12" ry="4.5" fill="#120822" stroke="#fff200" stroke-width="1.6" filter="url(#nx-glow)"/><path d="M14 24h8M18 21.5v5" stroke="#00fff0" stroke-width="1.2" filter="url(#nx-glow)"/><path d="M27 18 L40 6 M32 5.5 L41 5 L40.5 14" fill="none" stroke="#ff2bd6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#nx-glow)"/><path class="nz" style="animation-delay:0s" d="M42 20 L45 22 L42.5 23.5 L46 26" fill="none" stroke="#00fff0" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#nx-glow)"/><circle class="np" style="animation-delay:0s" cx="41" cy="5" r="1.3" fill="#fff200" filter="url(#nx-glow)"/></svg></span><span class="ic-cla"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><ellipse cx="18" cy="38" rx="12" ry="4.5" fill="#ca8a04" stroke="#1e293b" stroke-width="1.1"/><rect x="6" y="31" width="24" height="7" fill="#ca8a04"/><path d="M6 31v7M30 31v7" stroke="#1e293b" stroke-width="1.1"/><ellipse cx="18" cy="31" rx="12" ry="4.5" fill="#ca8a04" stroke="#1e293b" stroke-width="1.1"/><rect x="6" y="24" width="24" height="7" fill="#ca8a04"/><path d="M6 24v7M30 24v7" stroke="#1e293b" stroke-width="1.1"/><ellipse cx="18" cy="24" rx="12" ry="4.5" fill="#facc15" stroke="#1e293b" stroke-width="1.1"/><ellipse cx="18" cy="24" rx="7" ry="2.4" fill="none" stroke="#ca8a04" stroke-width="1.2"/><path d="M27 18 L40 6" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/><path d="M27 18 L40 6" stroke="#22c55e" stroke-width="3.6" stroke-linecap="round"/><path d="M32 5.5 L41 5 L40.5 14" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 5.5 L41 5 L40.5 14" fill="none" stroke="#22c55e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ic-blk"><svg viewBox="0 0 48 48" class="eli" aria-hidden="true" focusable="false"><ellipse cx="18" cy="38" rx="12" ry="4.5" fill="#a28d62" stroke="#0d0d10" stroke-width="1.1"/><rect x="6" y="31" width="24" height="7" fill="#a28d62"/><path d="M6 31v7M30 31v7" stroke="#0d0d10" stroke-width="1.1"/><ellipse cx="18" cy="31" rx="12" ry="4.5" fill="#a28d62" stroke="#0d0d10" stroke-width="1.1"/><rect x="6" y="24" width="24" height="7" fill="#a28d62"/><path d="M6 24v7M30 24v7" stroke="#0d0d10" stroke-width="1.1"/><ellipse cx="18" cy="24" rx="12" ry="4.5" fill="#c8b97f" stroke="#0d0d10" stroke-width="1.1"/><ellipse cx="18" cy="24" rx="7" ry="2.4" fill="none" stroke="#a28d62" stroke-width="1.2"/><path d="M27 18 L40 6" stroke="#0d0d10" stroke-width="6" stroke-linecap="round"/><path d="M27 18 L40 6" stroke="#699e7d" stroke-width="3.6" stroke-linecap="round"/><path d="M32 5.5 L41 5 L40.5 14" fill="none" stroke="#0d0d10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 5.5 L41 5 L40.5 14" fill="none" stroke="#699e7d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="tname">Vente au marché<small class="tsub">(ou revente)</small></span><span class="n" aria-hidden="true" style="visibility:hidden">0 %</span></button>
     </div>
   </section>
@@ -6119,6 +6171,30 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) {}
   if (!Array.isArray(favs)) favs = [];
+
+  // Quantités et prix : uniquement des chiffres (les lettres et signes sont refusés dès la frappe)
+  document.addEventListener("input", e => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || !(t.classList.contains("pinp") || (t.classList.contains("qnum") && !t.readOnly))) return;
+    const v = t.value, n = v.replace(/[^0-9 \u00a0\u202f]/g, "");
+    if (n !== v) { const p = Math.max(0, (t.selectionStart || 0) - (v.length - n.length)); t.value = n; try { t.setSelectionRange(p, p); } catch (er) {} }
+  }, true);
+  // Message « Tout est terminé » dans les menus de pièces quand l'option masque tout
+  function majToutFini() {
+    document.querySelectorAll('section[id^="panel-"] .sqgrid').forEach(g => {
+      const sqs = g.querySelectorAll(".sq"); const fini = sqs.length > 0 && Array.from(sqs).every(q => q.classList.contains("done"));
+      g.classList.toggle("allfini", fini);
+      let m = g.nextElementSibling;
+      if (!m || !m.classList.contains("alldone")) { m = document.createElement("div"); m.className = "alldone"; m.innerHTML = "🎉 Tout est terminé dans ce menu !<small>Désactivez « Masquer ce qui est terminé » dans les ⚙️ Paramètres pour tout revoir.</small>"; g.after(m); }
+    });
+  }
+  new MutationObserver(() => { clearTimeout(majToutFini.t); majToutFini.t = setTimeout(majToutFini, 60); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  majToutFini();
+  { // Les bandeaux d'Artisanat ne sont plus des favoris : on les retire s'ils y étaient
+    const sansEtoile = Array.from(document.querySelectorAll('.tile[data-parent="hub-artisanat"]'), t => "v|" + t.dataset.panel);
+    const avant = favs.length; favs = favs.filter(k => !sansEtoile.includes(k));
+    if (favs.length !== avant) { try { localStorage.setItem("aion2-rodeur-favoris-v1", JSON.stringify(favs)); } catch (e) {} }
+  }
   const starState = s => { const on = favs.includes(s.dataset.key); s.classList.toggle("on", on); s.textContent = on ? "★" : "☆"; s.setAttribute("aria-pressed", on); s.title = on ? "Retirer des favoris" : "Mettre en favori (affiché sur la première page)"; };
   const syncStars = () => document.querySelectorAll(".fav").forEach(starState);
   const toggleFav = key => {
@@ -6137,7 +6213,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
     starState(st);
     host.appendChild(st);
   }
-  try { allSteps = localStorage.getItem("aion2-rodeur-etapes-v1") === "1"; } catch (e) {}
+  try { allSteps = localStorage.getItem("aion2-rodeur-etapes-v2") !== "0"; } catch (e) {}   // par défaut : toutes les étapes affichées
 
   /* ----- Migration : quand des cases sont ajoutées (ex. Anneau 1 / Anneau 2), la progression
      déjà cochée suit sa case d'origine au lieu de se décaler ----- */
@@ -6336,6 +6412,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
     try {
       const saved = JSON.parse(localStorage.getItem(cfg.key) || "null");
       if (saved && typeof saved === "object") state = Object.assign(state, saved);
+      state.masked = {};   // le bouton 🙈 « masquer cette étape » n'existe plus : toutes les étapes comptent
       if (saved && cfg.remap && state.v !== cfg.remap.v) remapState(state, cfg, saved);
     } catch (e) { /* stockage indisponible : l'appli fonctionne sans sauvegarde */ }
     if (cfg.remap && state.v === undefined) state.v = cfg.remap.v;
@@ -6393,7 +6470,6 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
               '<button type="button" class="vbox step-vbox" aria-pressed="false" aria-label="Valider toute l\'étape" title="Valider toute l\'étape d\'un coup">' + SVG_CHECK + '</button>' +
               '<button type="button" class="card-toggle" aria-expanded="false"><span class="chev" aria-hidden="true">▾</span><span class="step-title"></span></button>' +
               '<span class="step-kin" hidden></span><span class="step-count"></span>' +
-              '<button type="button" class="step-hide" title="Masquer cette étape (elle compte toujours)">🙈</button>' +
             '</div><ul class="step-list"></ul>';
           sb.querySelector(".step-title").textContent = p.head;
           target = lastList = sb.querySelector(".step-list");
@@ -6507,13 +6583,6 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
         const prec = { partHead, its, step: !!p.step, head: p.head, box: sb };
         if (sb) {
           prec.count = sb.querySelector(".step-count"); prec.vbox = sb.querySelector(".vbox"); prec.kin = sb.querySelector(".step-kin");
-          // « Toutes les étapes » : on peut masquer une étape qu'on ne veut pas voir (elle continue de compter)
-          const hb = prec.hb = sb.querySelector(".step-hide");
-          hb.addEventListener("click", e => {
-            e.stopPropagation();
-            if (state.masked[sb.key]) delete state.masked[sb.key]; else state.masked[sb.key] = 1;
-            save(); refresh();
-          });
           const tg = sb.querySelector(".card-toggle");
           const setO = open => { sb.classList.toggle("collapsed", !open); tg.setAttribute("aria-expanded", open); state.open[sb.key] = open ? 1 : 0; };
           setO(!!state.open[sb.key]); prec.setO = setO;
@@ -6695,10 +6764,11 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
       // Kinah restant : seulement avec le Marché activé ET tous les prix remplis
       let kOk = false; try { kOk = !!market && allPricesSet(); } catch (e) {}
       const kFmt = n => n ? "💰 " + n.toLocaleString("fr-FR") + " K" : "✔ 0 K";
+      const kSet = (x, rest, full) => { if (!full) { x.textContent = kFmt(rest); return; } x.textContent = "💰 " + full.toLocaleString("fr-FR") + " K"; const b = document.createElement("small"); b.className = "kbase"; b.textContent = "manquant " + rest.toLocaleString("fr-FR") + " K"; x.appendChild(b); };   // prix complet, et en dessous le prix de ce qui manque
       cards.forEach(cd => {
-        let cDone = 0, cTotal = 0, shown = 0, vDone = 0, vTotal = 0; cd.cost = 0;   // v… : sans les étapes masquées (compteurs affichés de la pièce)
+        let cDone = 0, cTotal = 0, shown = 0, vDone = 0, vTotal = 0; cd.cost = 0; cd.full = 0;   // v… : sans les étapes masquées (compteurs affichés de la pièce)
         cd.parts.forEach(p => {
-          let partShown = 0; p.rest = 0;
+          let partShown = 0; p.rest = 0; p.full = 0;
           p.its.forEach(it => {
             const on = it.box.checked;
             cTotal++;
@@ -6708,7 +6778,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
             if (it.qty) {
               const pr = priceOf(it.text);
               const rest = pr * Math.max(0, it.req - it.count);
-              cd.cost = (cd.cost || 0) + rest; p.rest += rest;
+              cd.cost = (cd.cost || 0) + rest; p.rest += rest; p.full += pr * it.req; cd.full += pr * it.req;   // full : prix de base, comme si tout restait à acheter
             }
             const ok = !q || it.searchText.includes(q) || cd.title.includes(q);
             it.li.classList.toggle("hidden", !ok);
@@ -6721,14 +6791,12 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
             p.box.classList.toggle("done", all);
             p.count.textContent = nd + "/" + p.its.length;
             p.vbox.setAttribute("aria-pressed", all);
-            const mk = !!state.masked[p.box.key];
-            p.box.classList.toggle("stepmask", mk);
-            p.hb.textContent = mk ? "👁 Afficher" : "🙈"; p.hb.title = mk ? "Réafficher cette étape" : "Masquer cette étape (elle compte toujours)";
             const hasQ = p.its.some(it => it.qty);
             p.kin.hidden = !(kOk && hasQ);
-            if (kOk && hasQ) { p.kin.textContent = kFmt(p.rest); p.kin.classList.toggle("zero", !p.rest); }
+            if (kOk && hasQ) { kSet(p.kin, p.rest, p.full); p.kin.classList.toggle("zero", !p.rest); }
           }
         });
+        { let ok = true; cd.parts.forEach(p => { if (!p.step) return; const fin = p.its.every(it => it.box.checked); ok = ok && fin; p.box.classList.toggle("seqdone", ok); }); }   // terminée ET toutes celles d'avant aussi
         if (cfg.stepLock) {        // une étape ne s'ouvre que si la précédente de la même pièce est terminée
           let stop = false;
           cd.parts.forEach(p => {
@@ -6750,9 +6818,9 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
         cd.sq.querySelector(".sq-n").textContent = vDone + " / " + vTotal;
         {   // Reste en Kinah de la pièce : seulement les étapes gardées (les étapes masquées ne comptent pas ici)
           const hasQ = cd.parts.some(p => p.its.some(it => it.qty));
-          const kept = cd.parts.reduce((a, p) => a + (p.step && state.masked[p.box.key] ? 0 : (p.rest || 0)), 0);
+          const kept = cd.parts.reduce((a, p) => a + (p.step && state.masked[p.box.key] ? 0 : (p.rest || 0)), 0), keptF = cd.parts.reduce((a, p) => a + (p.step && state.masked[p.box.key] ? 0 : (p.full || 0)), 0);
           const ck = cd.head.querySelector(".card-kin"), sk = cd.sq.querySelector(".sq-kin");
-          [ck, sk].forEach(x => { if (!x) return; x.hidden = !(kOk && hasQ); if (kOk && hasQ) { x.textContent = kFmt(kept); x.classList.toggle("zero", !kept); } });
+          [ck, sk].forEach(x => { if (!x) return; x.hidden = !(kOk && hasQ); if (kOk && hasQ) { kSet(x, kept, keptF); x.classList.toggle("zero", !kept); } });
         }
         cd.sq.querySelector(".sq-bar > i").style.width = (vDone / vTotal * 100) + "%";
         // Lignes avec une valeur (Perception d'espèces) : la case n'est « terminée » (grisée) que si toutes les stats sont au maximum
@@ -6805,22 +6873,26 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
 
     // Réinitialiser : confirmation en deux clics, intégrée à la page
     const resetBtn = $(".reset");
+    const cancelBtn = el("button", "btn reset-cancel"); cancelBtn.type = "button"; cancelBtn.textContent = "Annuler"; cancelBtn.hidden = true; resetBtn.after(cancelBtn);   // bouton « Annuler » à côté de « Confirmer »
     let resetTimer = null;
     const disarmReset = () => {
       clearTimeout(resetTimer); resetTimer = null;
       resetBtn.textContent = "Réinitialiser";
-      resetBtn.removeAttribute("data-armed");
+      resetBtn.removeAttribute("data-armed"); cancelBtn.hidden = true;
     };
+    cancelBtn.addEventListener("click", disarmReset);
     resetBtn.addEventListener("click", () => {
       if (!resetBtn.dataset.armed) {
         resetBtn.dataset.armed = "1";
-        resetBtn.textContent = "Confirmer ? (" + cfg.label + " seulement)";
-        resetTimer = setTimeout(disarmReset, 4000);
+        resetBtn.textContent = sel !== null && cards[sel] ? "Confirmer (" + cards[sel].name + " seulement)" : "Confirmer (tout " + cfg.label + ")";   // pièce ouverte : seulement elle ; sinon tout le menu
+        cancelBtn.hidden = false;
+        resetTimer = setTimeout(disarmReset, 10000);   // sans réponse, ça s'annule tout seul au bout de 10 s
         return;
       }
       disarmReset();
-      state.checked = {}; state.counts = {}; state.vals = {}; state.masked = {};   // les étapes masquées 🙈 se réaffichent aussi
-      cards.forEach(cd => cd.parts.forEach(p => p.its.forEach(it => { it.setDone(false); if (it.showVal) it.showVal(); })));
+      const only = sel !== null && cards[sel] ? [cards[sel]] : cards;   // pièce ouverte (ex. Casque) : on n'efface qu'elle ; sur la page du menu : tout le menu
+      if (only === cards) { state.checked = {}; state.counts = {}; state.vals = {}; state.masked = {}; }
+      only.forEach(cd => cd.parts.forEach(p => p.its.forEach(it => { delete state.checked[it.id]; delete state.counts[it.id]; delete state.vals[it.id]; it.setDone(false); if (it.showVal) it.showVal(); })));
       save(); refresh();
     });
 
@@ -6897,7 +6969,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
   }
   function renderTotal() {
     if (!totalBuilt) return;
-    let allCost = 0;
+    let allCost = 0, allFull = 0;
     totalCats.forEach((tc, ci) => {
       const agg = {};
       tc.cat.cards.forEach(cd => cd.parts.forEach(pt => pt.its.forEach(it => {
@@ -6905,21 +6977,21 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
         const a = agg[it.text] || (agg[it.text] = { req: 0, have: 0, miss: 0 });
         a.req += it.req; a.have += Math.min(it.count, it.req); a.miss += Math.max(0, it.req - it.count);
       })));
-      let cost = 0;
+      let cost = 0, full = 0;
       tc.rows.forEach(r => {
         const a = agg[r.text], pr = priceOf(r.text), c = pr * a.miss;
-        cost += c;
+        cost += c; full += pr * a.req;
         r.tq.textContent = a.have + " / " + a.req + (a.miss ? " · manque " + a.miss : " · complet");
         r.ptot.textContent = pr ? "= " + fmtN(c) : "";
         r.li.classList.toggle("tdone", a.miss === 0);
       });
-      tc.count.textContent = fmtN(cost) + " K";
-      tc.foot.textContent = "Coût restant : " + fmtN(cost) + " Kinah";
-      if (ci === 0) allCost = cost;
+      tc.count.textContent = fmtN(full) + " K"; { const b = document.createElement("small"); b.className = "kbase"; b.textContent = "manquant " + fmtN(cost) + " K"; tc.count.appendChild(b); }
+      tc.foot.textContent = "Prix complet : " + fmtN(full) + " Kinah · manquant " + fmtN(cost) + " Kinah";
+      if (ci === 0) { allCost = cost; allFull = full; }
     });
     const pct = artPct();
     const root = document.getElementById("panel-total");
-    root.querySelector(".global-count").textContent = "Reste " + fmtN(allCost) + " Kinah";
+    { const gc = root.querySelector(".global-count"); gc.textContent = "Prix complet " + fmtN(allFull) + " Kinah"; const b = document.createElement("small"); b.className = "kbase"; b.textContent = "manquant " + fmtN(allCost) + " Kinah"; gc.appendChild(b); }
     root.querySelector(".global-pct").textContent = pct + " %";
     root.querySelector(".bar > i").style.width = (100 - pct) + "%";
     const n = document.getElementById("n-total");
@@ -7302,7 +7374,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
       setTimeout(() => { wrap.remove(); busy = false; }, 320);
     }, 800);
   }
-  document.querySelectorAll(".tile").forEach(t => { if (t.dataset.parent) addStar(t, "v|" + t.dataset.panel); });
+  document.querySelectorAll(".tile").forEach(t => { if (t.dataset.parent && t.dataset.parent !== "hub-artisanat") addStar(t, "v|" + t.dataset.panel); });   // pas d'étoile sur Arme, Garde-bras, Armures, Bijoux, Prix au marché, Total
   document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", () => openPanel(t)));
 
   function renderFavs() {
@@ -7335,7 +7407,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
       addStar(b, key);
       grid.appendChild(b); n++;
     });
-    box.hidden = n === 0;
+    box.hidden = false; box.querySelector(".favhint").hidden = n > 0; grid.hidden = n === 0;   // toujours le titre « Favoris » ; la phrase d'aide disparaît dès le premier favori
     favSync();
   }
   // Les favoris suivent leur case d'origine : compteur, barre, case terminée et Kinah restant
@@ -7358,14 +7430,14 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
           stE.hidden = !steps.length;
           // Les étapes masquées ne comptent pas : l'objectif est la dernière étape gardée (ex. 5 et 6 masquées → « Étape 1/4 »)
           let last = 0, curI = 0;
-          steps.forEach((p, k) => { if (p.box.classList.contains("stepmask")) return; last = k + 1; if (!curI && !p.its.every(it => it.box.checked)) curI = k + 1; });
+          steps.forEach((p, k) => { last = k + 1; if (!curI && !p.its.every(it => it.box.checked)) curI = k + 1; });
           if (steps.length && !last) stE.hidden = true;
           else if (steps.length) stE.textContent = curI ? "Étape " + curI + "/" + last : "Étape " + last + "/" + last + " ✓";
         }
         bar.style.width = src.querySelector(".sq-bar > i").style.width;
         b.classList.toggle("done", src.classList.contains("done"));
         const sk = src.querySelector(".sq-kin");
-        k.hidden = !sk || sk.hidden; if (sk) { k.textContent = sk.textContent; k.classList.toggle("zero", sk.classList.contains("zero")); }
+        k.hidden = !sk || sk.hidden; if (sk) { k.innerHTML = sk.innerHTML; k.classList.toggle("zero", sk.classList.contains("zero")); }
       }
     });
   }
@@ -7417,7 +7489,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
   const applySteps = () => { document.body.classList.toggle("all-steps", allSteps); stBtn.setAttribute("aria-checked", allSteps); };
   stBtn.addEventListener("click", () => {
     allSteps = !allSteps;
-    try { localStorage.setItem("aion2-rodeur-etapes-v1", allSteps ? "1" : "0"); } catch (e) {}
+    try { localStorage.setItem("aion2-rodeur-etapes-v2", allSteps ? "1" : "0"); } catch (e) {}
     applySteps(); panels.forEach(pn => pn.refresh());
   });
   applySteps();
@@ -10520,7 +10592,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
       { prep: async my => { setMk(false); setSt(false); await goView("home", my); }, target: () => null, ms: 6500, min: 11000,   // l'accueil du tuto : plus de temps pour tout découvrir
         html: "👋 <b>Bienvenue dans Checklist Aion 2 !</b><br>Une courte visite guidée. Je ne coche rien : votre progression ne change pas.<br><b>◀</b> revient en arrière, <b>⏸</b> met en pause, <b>Suivant ▶</b> avance." },
       { prep: async my => { await goView("home", my); }, target: () => vis("#home > .tiles > .tile"), ms: 5500,
-        html: "L'accueil : <b>Classes</b> et <b>Artisanat</b>. Un clic ouvre une case ; <b>← Retour</b> remonte d'un niveau." },
+        html: "L'accueil : <b>Artisanat</b> et <b>Classes</b>. Un clic ouvre une case ; <b>← Retour</b> remonte d'un niveau." },
       { prep: async my => { await goView("home", my); }, target: () => vis("#home > .tiles > .tile")[0], ms: 5500,
         act: async my => {   // démonstration : une case glisse puis revient (l'ordre ne change pas)
           const t = vis("#home > .tiles > .tile")[0]; if (!t) return;
@@ -10577,7 +10649,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
         target: () => vis("#" + cur + " .pfield").slice(0, 4), ms: 6000,
         html: "<b>Prix au marché</b> : on tape le prix à l'unité, en Kinah. <b>Entrée</b> passe à la case suivante." },
       { prep: async my => { setMk(true); if (cur !== "hub-artisanat") await goView("hub-artisanat", my); await goView("panel-total", my); }, target: () => document.querySelector("#panel-total .global"), ms: 6500,
-        html: "<b>Total</b> : ce qu'il reste à payer. Quand les <b>26 prix</b> sont remplis, le <b>%</b> de l'Artisanat se calcule en Kinah ; sinon il compte les composants récupérés." },
+        html: "<b>Total</b> : ce qu'il reste à payer. Quand tous les <b>prix</b> sont remplis, le <b>%</b> de l'Artisanat se calcule en Kinah ; sinon il compte les composants récupérés." },
       { prep: async my => { setMk(true); await goView("home", my); await goView("panel-revente", my); }, target: () => document.querySelector("#panel-revente .rv-card"), ms: 6000,
         act: async my => {   // exemple : 1 000 acheté, revendu 1 500, taxe 20 → bénéfice +330 (33 %, Légendaire) ; les cases sont remises comme avant
           const ins = ["achat", "vente", "taxe"].map(k => document.querySelector('#panel-revente [data-rv="' + k + '"]'));
@@ -10593,7 +10665,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
         html: "<b>Le rond 🫧</b>, à gauche du titre : l'application se réduit en petite bulle par-dessus le jeu. On la glisse où on veut, et un clic la rouvre." },
       { prep: async my => { if (!document.getElementById("smodal")) { await goView("home", my); openSet(); await sleep(400, my); } }, target: () => document.querySelector("#smodal .srow"), ms: 1200,
         act: async my => { const row = document.querySelector("#smodal .srow"); if (!row) return; const nx = row.querySelector('.cy[data-d="1"]'); const bs = nx ? [nx, nx, nx, nx, nx] : Array.from(row.querySelectorAll("button")); for (const b of bs) { await tap(b, null, my, true); await sleep(250, my); } },
-        extra: 4000, html: "<b>⚙️ Paramètres</b> : 5 apparences, chacune avec ses icônes et son décor animé. Un clic suffit pour changer." },
+        extra: 4000, html: "<b>⚙️ Paramètres</b> : 8 apparences, dont 2 en 3D, chacune avec ses icônes et son décor animé. Un clic suffit pour changer." },
       { prep: async my => { if (!document.getElementById("smodal")) { await goView("home", my); openSet(); await sleep(400, my); } },
         target: () => document.querySelector('#smodal .tog[data-key="top"]'), ms: 8500,
         act: async my => {   // chaque réglage cité est entouré à son tour
@@ -10730,6 +10802,7 @@ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3
     { v: "2026.12.22.3", l: ["🐞 Correction : après un passage en bulle (ou en économie maximale), des milliers d'oiseaux et de feuilles pouvaient apparaître d'un coup. C'est réglé"] },
     { v: "2026.12.22.4", l: ["🖼️ Le décor suit maintenant la taille de la fenêtre : après l'avoir agrandie ou rétrécie, tout se remet à sa place et garde ses proportions", "⏸️ Application réduite ou en bulle : le décor se met en pause (il ne consomme presque plus rien) et reprend exactement où il en était à votre retour", "🍁 Thème Nature : les grands sapins du premier plan ont été retirés"] },
     { v: "2026.12.27.1", l: ["🌿 Nouveau thème « Nature 3D » : montagnes, lac miroir, forêts et barque en vrai volume, avec des boutons ☀️ Jour / 🌙 Nuit / 🔁 Auto", "🧚 Nouveau thème « Féerique 3D » : crépuscule magique, château, cascade, champignons géants, fées qui plantent des fleurs et un centaure en 3D", "🎨 Les thèmes 2D restent disponibles ; Nature et Féerique 2D ont des elfes, fées et papillons plus jolis et plus fluides", "🗡️ Arme, étape 7 (Roi Dragon Cornu) : « Matériaux de collecte UNIQUE (selon la classe) » remplace « Intention de rage »", "🖱️ Le texte ne se sélectionne plus quand on fait défiler la liste", "🌫️ Le fondu sous les boutons du haut ne cache plus les premières lignes, même avec le zoom"] },
+    { v: "2026.12.31.1", l: ["💰 Prix : on voit maintenant le prix complet, et juste en dessous ce qu'il manque encore (✖ manquant), partout : cases, pièces, étapes et Total", "👁️ Toutes les étapes s'affichent d'office ; « Masquer ce qui est terminé » cache les étapes finies dans l'ordre (le bouton 🙈 a disparu)", "🔄 Réinitialiser dans une pièce ne vide plus que cette pièce, avec Confirmer / Annuler", "🗂️ Nouvel accueil et menus en grands bandeaux, Artisanat en premier, et Favoris toujours visibles avec un petit rappel", "✨ Plus clair : compteurs inutiles retirés, pas d'étoile sur les menus d'Artisanat, message « Tout est terminé », et seuls les chiffres sont acceptés dans les quantités et les prix"] }
   ];
   const PAGE_V = (document.querySelector('meta[name="aion2-version"]') || {}).content || "0";
   const vCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
